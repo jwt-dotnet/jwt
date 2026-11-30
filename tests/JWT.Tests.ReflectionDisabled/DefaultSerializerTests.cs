@@ -53,6 +53,25 @@ namespace JWT.Tests.ReflectionDisabled
         }
 
         [TestMethod]
+        public void Decode_Should_Deserialize_Claims_As_IDictionary_With_Default_Serializer()
+        {
+            var token = JwtBuilder.Create()
+                                  .WithAlgorithm(new HMACSHA256Algorithm())
+                                  .WithSecret(TestData.Secret)
+                                  .AddClaim("name", "value")
+                                  .Encode();
+
+            var claims = JwtBuilder.Create()
+                                   .WithAlgorithm(new HMACSHA256Algorithm())
+                                   .WithSecret(TestData.Secret)
+                                   .MustVerifySignature()
+                                   .Decode<IDictionary<string, object>>(token);
+
+            claims["name"].Should().BeOfType<JsonElement>()
+                          .Which.GetString().Should().Be("value");
+        }
+
+        [TestMethod]
         public void Serialize_Should_Throw_NotSupportedException_For_Type_Without_Metadata()
         {
             var serializer = new SystemTextSerializer();
