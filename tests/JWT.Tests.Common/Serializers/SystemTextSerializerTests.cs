@@ -1,6 +1,7 @@
 #if NET8_0_OR_GREATER
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using JWT.Algorithms;
@@ -8,7 +9,6 @@ using JWT.Builder;
 using JWT.Exceptions;
 using JWT.Serializers;
 using JWT.Tests.Models;
-using JWT.Tests.Stubs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace JWT.Tests.Serializers
@@ -16,7 +16,7 @@ namespace JWT.Tests.Serializers
     [TestClass]
     public class SystemTextSerializerTests
     {
-        private static readonly byte[] _key = System.Text.Encoding.UTF8.GetBytes(TestData.Secret);
+        private static readonly byte[] _key = Encoding.UTF8.GetBytes(TestData.Secret);
 
         // Same resolver the default constructor uses when reflection-based serialization is disabled (trimmed and Native AOT apps)
         private static SystemTextSerializer CreateReflectionFreeSerializer() =>

@@ -2,7 +2,7 @@ using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace JWT.Tests.Stubs
+namespace JWT.Tests.Serializers
 {
     public sealed class FixedOutputObjectConverter : JsonConverter<object>
     {

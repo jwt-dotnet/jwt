@@ -16,7 +16,7 @@ namespace JWT.Serializers
     {
 #if NET8_0_OR_GREATER
         // Same guard as JsonSerializerOptions.Default:
-        // Feature switch <see cref="System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault" /> is <c>false</c> by default in trimmed and Native AOT apps,
+        // Feature switch JsonSerializer.IsReflectionEnabledByDefault is false by default in trimmed and Native AOT apps,
         // so the reflection branch is removed there.
         private const string ReflectionJustification = "Reflection is used only when JsonSerializer.IsReflectionEnabledByDefault is true, as with JsonSerializerOptions.Default.";
 
