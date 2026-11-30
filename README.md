@@ -299,7 +299,7 @@ IJsonSerializer serializer = new JsonNetSerializer(customJsonSerializer);
 
 On .NET 8 and later, JWT, JWT.Extensions.DependencyInjection and JWT.Extensions.AspNetCore are Native AOT-compatible.
 
-When reflection-based System.Text.Json serialization is disabled, as it is by default in Native AOT apps, the default `SystemTextSerializer` uses built-in source-generated metadata, with no configuration needed, for the header and for dictionary claims (`Dictionary<string, object>`) whose values are strings, numbers, booleans, `DateTime`, `DateTimeOffset`, `Guid`, `object[]`, `List<object>`, nested dictionaries, or arrays and lists of `string`, `int`, `long`, `double` or `bool`. Other claim value types, e.g. `HashSet<string>` or `List<Guid>`, need your own metadata as shown below.
+When reflection-based System.Text.Json serialization is disabled, as it is by default in Native AOT apps, the default `SystemTextSerializer` uses built-in source-generated metadata, with no configuration needed, for the header and for dictionary claims (`Dictionary<string, object>`) whose values are strings, built-in integer types (`byte` through `ulong`), `float`, `double`, `decimal`, booleans, `DateTime`, `DateTimeOffset`, `Guid`, `object[]`, `List<object>`, nested dictionaries, or arrays and lists of `string`, `int`, `long`, `double` or `bool`. Other claim value types, e.g. `HashSet<string>` or `List<Guid>`, need your own metadata as shown below.
 
 To use your own payload types, opt in explicitly: create a `SystemTextSerializer` from your source-generated `JsonSerializerContext` and pass it to the builder, encoder, decoder and validator:
 
@@ -329,6 +329,7 @@ With dependency injection, register it before calling `AddJwtEncoder`, `AddJwtDe
 
 Notes:
 - A type without metadata fails at runtime with `NotSupportedException`.
+- Register every concrete payload type: as in System.Text.Json itself, a derived type without its own metadata is serialized with the metadata of a registered base type, so only the base type's properties are written.
 - A serializer created with a `TypeInfoResolver` uses only that resolver plus the built-in metadata, even when reflection-based serialization is enabled.
 - Apps with reflection-based serialization enabled keep using it with the default `SystemTextSerializer`, as before.
 - `JsonNetSerializer` isn't Native AOT-compatible; its constructors produce warnings when publishing with Native AOT.

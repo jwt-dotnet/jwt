@@ -122,6 +122,8 @@ namespace JWT.Tests.Serializers
                                    .Decode<Dictionary<string, object>>(token);
             claims["string"].Should().Be("value");
             claims["long"].Should().Be(42m);
+            claims["sbyte"].Should().Be(-1m);
+            claims["ushort"].Should().Be(2m);
             claims["double"].Should().Be(1.5m);
             claims["bool"].Should().Be(true);
             claims["date"].Should().Be(new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc));
