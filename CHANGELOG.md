@@ -2,7 +2,7 @@
 
 # JWT 12.0.0, JWT.Extensions.AspNetCore 12.0.0, JWT.Extensions.DependencyInjection 4.0.0
 
-- Native AOT support on .NET 8+
+- Added support for AOT on .NET 8+
 - Added `SystemTextSerializer(JsonSerializerOptions)` constructor to supply source-generated metadata for custom payload types
 
 # JWT.Extensions.AspNetCore 11.3.0
