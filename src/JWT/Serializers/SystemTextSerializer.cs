@@ -4,6 +4,7 @@ using System.Text.Json;
 using JWT.Serializers.Converters;
 #if NET8_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 #endif
 
@@ -44,11 +45,13 @@ namespace JWT.Serializers
         /// </summary>
         /// <param name="options">
         /// The options to use, e.g. MyJsonSerializerContext.Default.Options of a source-generated <see cref="JsonSerializerContext" /> for custom payload types.
-        // The options are copied, not modified.
+        /// The options are copied, not modified.
         /// </param>
         /// <remarks>
         /// Metadata for the library's own types is appended to the TypeInfoResolver of the options.
         /// If no resolver is set, the same resolver as the parameterless constructor is used.
+        /// The DictionaryKeyPolicy of the options also applies to the header and claim dictionaries,
+        /// so leave it unset unless it keeps names such as alg and exp unchanged.
         /// </remarks>
         /// <exception cref="ArgumentNullException" />
         public SystemTextSerializer(JsonSerializerOptions options)
