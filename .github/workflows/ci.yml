@@ -157,7 +157,7 @@ jobs:
     - name: Publish with Native AOT
       run: |
         dotnet publish tests/JWT.Tests.NativeAot/JWT.Tests.NativeAot.csproj -c ${{ env.BUILD_CONFIGURATION }} \
-          -r linux-x64 -p:PublishAot=true -p:ContinuousIntegrationBuild=true 2>&1 | tee publish.log
+          -r linux-x64 -p:ContinuousIntegrationBuild=true 2>&1 | tee publish.log
         if grep -E 'warning IL[23][0-9]{3}' publish.log; then
           echo "::error::Native AOT publish reported trim or AOT warnings"
           exit 1
