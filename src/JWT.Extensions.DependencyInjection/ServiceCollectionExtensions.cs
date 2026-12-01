@@ -36,6 +36,11 @@ namespace JWT
             where TFactory : class, IAlgorithmFactory
         {
             services.TryAddSingleton<IAlgorithmFactory>(_ => algFactory);
+            // Don't fall back to another factory registered as IAlgorithmFactory, e.g. by AddJwtDecoder
+            services.TryAddSingleton<IJwtEncoder>(p => new JwtEncoder(
+                algFactory,
+                p.GetRequiredService<IJsonSerializer>(),
+                p.GetRequiredService<IBase64UrlEncoder>()));
 
             return services.AddJwtEncoder();
         }
@@ -59,8 +64,22 @@ namespace JWT
             TFactory>(this IServiceCollection services) where TFactory : class, IAlgorithmFactory
         {
             services.TryAddSingleton<IAlgorithmFactory, TFactory>();
+            // Don't fall back to another factory registered as IAlgorithmFactory, e.g. by AddJwtEncoder
+            services.TryAddSingleton<IJwtDecoder>(p => new JwtDecoder(
+                p.GetRequiredService<IJsonSerializer>(),
+                p.GetRequiredService<IJwtValidator>(),
+                p.GetRequiredService<IBase64UrlEncoder>(),
+                GetAlgorithmFactory<TFactory>(p)));
 
             return services.AddJwtDecoder();
         }
+
+        private static TFactory GetAlgorithmFactory<
+#if NET8_0_OR_GREATER
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+#endif
+            TFactory>(IServiceProvider provider) where TFactory : class, IAlgorithmFactory =>
+            provider.GetRequiredService<IAlgorithmFactory>() as TFactory ??
+            ActivatorUtilities.GetServiceOrCreateInstance<TFactory>(provider);
     }
 }
