@@ -75,6 +75,7 @@ jobs:
     # Windows runs every test project; Linux and macOS have no .NET Framework, so each TFM is run explicitly.
     # Projects are listed per TFM because SDK 8 VSTest fails on `dotnet test JWT.sln -f <tfm>`.
     # JWT.Tests.ReflectionDisabled targets only .NET 8+, so it runs once for all of its TFMs.
+    # JWT.Tests.NativeAot is a console app run by the native-aot job, not a test project.
     - name: Run tests
       env:
         TEST_FRAMEWORKS: net6.0 net8.0 net10.0
@@ -86,6 +87,7 @@ jobs:
         }
         if [ "$RUNNER_OS" = Windows ]; then
           for project in tests/*/*.csproj; do
+            case "$project" in tests/JWT.Tests.NativeAot/*) continue ;; esac
             run_test "$project"
           done
         else
@@ -121,3 +123,45 @@ jobs:
       with:
         name: drop
         path: artifacts/
+
+  # Publishes a Native AOT app that uses JWT and JWT.Extensions.AspNetCore, then runs it.
+  # Any trim or AOT warning (IL2xxx, IL3xxx) fails the job.
+  native-aot:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: true
+
+    - name: Install .NET 8.x
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 8.x
+
+    - name: Install Native AOT prerequisites
+      run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v6
+      with:
+        path: ~/.nuget/packages
+        key: nuget-aot-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+        restore-keys: |
+          nuget-aot-${{ runner.os }}-
+
+    - name: Publish with Native AOT
+      run: |
+        dotnet publish tests/JWT.Tests.NativeAot/JWT.Tests.NativeAot.csproj -c ${{ env.BUILD_CONFIGURATION }} \
+          -r linux-x64 -p:PublishAot=true -p:ContinuousIntegrationBuild=true 2>&1 | tee publish.log
+        if grep -E 'warning IL[23][0-9]{3}' publish.log; then
+          echo "::error::Native AOT publish reported trim or AOT warnings"
+          exit 1
+        fi
+
+    - name: Run Native AOT app
+      run: tests/JWT.Tests.NativeAot/bin/${{ env.BUILD_CONFIGURATION }}/net8.0/linux-x64/publish/JWT.Tests.NativeAot

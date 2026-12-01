@@ -41,6 +41,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JWT.Tests.Net100", "tests\J
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JWT.Tests.ReflectionDisabled", "tests\JWT.Tests.ReflectionDisabled\JWT.Tests.ReflectionDisabled.csproj", "{8A373224-727F-4D20-9CE6-F19E6052B9B3}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JWT.Tests.NativeAot", "tests\JWT.Tests.NativeAot\JWT.Tests.NativeAot.csproj", "{CF89D71B-2B09-44D1-AEF5-B96BFF962F47}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Extensions", "Extensions", "{E7F3756F-ABDA-436D-8C42-FADAF79012ED}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JWT.Extensions.AspNetCore", "src\JWT.Extensions.AspNetCore\JWT.Extensions.AspNetCore.csproj", "{3AC25D69-9863-45ED-A767-2809C46CB5A1}"
@@ -113,6 +115,10 @@ Global
 		{8A373224-727F-4D20-9CE6-F19E6052B9B3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8A373224-727F-4D20-9CE6-F19E6052B9B3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8A373224-727F-4D20-9CE6-F19E6052B9B3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CF89D71B-2B09-44D1-AEF5-B96BFF962F47}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CF89D71B-2B09-44D1-AEF5-B96BFF962F47}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CF89D71B-2B09-44D1-AEF5-B96BFF962F47}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CF89D71B-2B09-44D1-AEF5-B96BFF962F47}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
