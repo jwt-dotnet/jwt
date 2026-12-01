@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Console app, not a test project: CI publishes it with Native AOT and runs the binary, which exits non-zero on any failed check -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Every target the libraries declare IsAotCompatible for -->
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <PublishAot>true</PublishAot>
+    <IsTestProject>false</IsTestProject>
+    <!-- Report each trim and AOT warning instead of one per assembly, and fail the native compile on any of them -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JWT\JWT.csproj" />
+    <ProjectReference Include="..\..\src\JWT.Extensions.AspNetCore\JWT.Extensions.AspNetCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The shared tests and test helpers linked by tests/Directory.Build.props need MSTest and reflection -->
+    <Compile Remove="..\JWT.Tests.Common\**" />
+  </ItemGroup>
+
+</Project>
