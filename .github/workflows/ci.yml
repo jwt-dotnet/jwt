@@ -129,6 +129,10 @@ jobs:
   native-aot:
     runs-on: ubuntu-latest
 
+    strategy:
+      matrix:
+        framework: [net8.0, net10.0]
+
     defaults:
       run:
         shell: bash
@@ -138,7 +142,7 @@ jobs:
       with:
         submodules: true
 
-    # The app targets net8.0, but restore also evaluates the net10.0 target of the referenced libraries, which needs SDK 10.
+    # Restore evaluates every target of the app and the referenced libraries, including net10.0, which needs SDK 10.
     - name: Install .NET 8.x, 10.x
       uses: actions/setup-dotnet@v6
       with:
@@ -160,11 +164,11 @@ jobs:
     - name: Publish with Native AOT
       run: |
         dotnet publish tests/JWT.Tests.NativeAot/JWT.Tests.NativeAot.csproj -c ${{ env.BUILD_CONFIGURATION }} \
-          -r linux-x64 -p:ContinuousIntegrationBuild=true 2>&1 | tee publish.log
+          -f ${{ matrix.framework }} -r linux-x64 -p:ContinuousIntegrationBuild=true 2>&1 | tee publish.log
         if grep -E 'warning IL[23][0-9]{3}' publish.log; then
           echo "::error::Native AOT publish reported trim or AOT warnings"
           exit 1
         fi
 
     - name: Run Native AOT app
-      run: tests/JWT.Tests.NativeAot/bin/${{ env.BUILD_CONFIGURATION }}/net8.0/linux-x64/publish/JWT.Tests.NativeAot
+      run: tests/JWT.Tests.NativeAot/bin/${{ env.BUILD_CONFIGURATION }}/${{ matrix.framework }}/linux-x64/publish/JWT.Tests.NativeAot
