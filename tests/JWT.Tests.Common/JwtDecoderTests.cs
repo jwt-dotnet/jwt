@@ -159,7 +159,6 @@ namespace JWT.Tests
             factory.VerifyAll();
         }
 
-#if NET8_0_OR_GREATER
         [DynamicData(nameof(GetUrlEncoders))]
         [TestMethod]
         public void Decode_Should_Return_Verified_Payload_When_AlgorithmFactory_Changes_Parts(IBase64UrlEncoder urlEncoder)
@@ -182,7 +181,6 @@ namespace JWT.Tests
             actual.Should()
                   .Be(serializer.Serialize(TestData.Customer), "because the returned payload should be the one whose signature was verified");
         }
-#endif
 
         [TestMethod]
         public void Decode_Without_Verify_And_Without_Algorithm_Should_Return_Token()
@@ -600,7 +598,6 @@ namespace JWT.Tests
         private static IJsonSerializer CreateSerializer() =>
             new DefaultJsonSerializerFactory().Create();
 
-#if NET8_0_OR_GREATER
         private static IEnumerable<object[]> GetUrlEncoders()
         {
             yield return [new JwtBase64UrlEncoder()];
@@ -617,6 +614,5 @@ namespace JWT.Tests
             public byte[] Decode(string input) =>
                 _urlEncoder.Decode(input);
         }
-#endif
     }
 }
