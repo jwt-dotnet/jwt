@@ -15,10 +15,10 @@ namespace JWT.Extensions.AspNetCore.Tests
         {
             // Arrange
             var token = JwtBuilder.Create()
-                .WithAlgorithm(new HMACSHA512Algorithm())
-                .WithSecret(TestData.Secret)
-                .AddClaim("sub", "alice")
-                .Encode();
+                                  .WithAlgorithm(new HMACSHA512Algorithm())
+                                  .WithSecret(TestData.Secret)
+                                  .AddClaim("sub", "alice")
+                                  .Encode();
 
             using var host = CreateHost(static builder =>
             {
