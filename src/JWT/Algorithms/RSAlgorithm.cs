@@ -71,8 +71,20 @@ namespace JWT.Algorithms
 #if NET8_0_OR_GREATER
         private protected override bool SupportsSpans => this.HasBuiltInKeys;
 
-        internal override bool TrySign(ReadOnlySpan<byte> key, ReadOnlySpan<byte> bytesToSign, Span<byte> destination, out int bytesWritten) =>
-            GetPrivateKeyForSigning().TrySignData(bytesToSign, destination, this.HashAlgorithmName, RSASignaturePadding.Pkcs1, out bytesWritten);
+        internal override bool TrySign(ReadOnlySpan<byte> key, ReadOnlySpan<byte> bytesToSign, Span<byte> destination, out int bytesWritten)
+        {
+            var privateKey = GetPrivateKeyForSigning();
+
+            // RSACryptoServiceProvider signs before it checks the destination size,
+            // so a signature that can't fit would be computed twice: here and in the array fallback.
+            if (privateKey is RSACryptoServiceProvider && destination.Length < (privateKey.KeySize + 7) / 8)
+            {
+                bytesWritten = 0;
+                return false;
+            }
+
+            return privateKey.TrySignData(bytesToSign, destination, this.HashAlgorithmName, RSASignaturePadding.Pkcs1, out bytesWritten);
+        }
 
         internal override bool Verify(ReadOnlySpan<byte> bytesToSign, ReadOnlySpan<byte> signature) =>
             _publicKey.VerifyData(bytesToSign, signature, this.HashAlgorithmName, RSASignaturePadding.Pkcs1);
