@@ -141,10 +141,10 @@ namespace JWT
                     throw new InvalidOperationException("This instance was constructed without algorithm factory so cannot be used for signature validation");
 
 #if NET8_0_OR_GREATER
-                if (_urlEncoder is JwtBase64UrlEncoder)
-                    return ValidateAndDecode(jwt, keys);
-#endif
+                return ValidateAndDecode(jwt, keys);
+#else
                 Validate(jwt, keys);
+#endif
             }
             else
             {
