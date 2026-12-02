@@ -160,6 +160,29 @@ namespace JWT.Tests
         }
 
         [TestMethod]
+        public void Decode_Should_Return_Verified_Payload_When_AlgorithmFactory_Changes_Parts()
+        {
+            const string key = TestData.Secret;
+            const string token = TestData.Token;
+            var otherPayload = new JwtParts(TestData.TokenWithNestedData).Payload;
+
+            var factory = new Mock<IAlgorithmFactory>();
+            factory.Setup(f => f.Create(It.IsAny<JwtDecoderContext>()))
+                   .Callback<JwtDecoderContext>(context => context.Token.Parts[1] = otherPayload)
+                   .Returns(TestData.HMACSHA256Algorithm);
+
+            var serializer = CreateSerializer();
+            var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
+            var urlEncoder = new JwtBase64UrlEncoder();
+            var decoder = new JwtDecoder(serializer, validator, urlEncoder, factory.Object);
+
+            var actual = decoder.Decode(token, key, verify: true);
+
+            actual.Should()
+                  .Be(serializer.Serialize(TestData.Customer), "because the returned payload should be the one whose signature was verified");
+        }
+
+        [TestMethod]
         public void Decode_Without_Verify_And_Without_Algorithm_Should_Return_Token()
         {
             const string token = TestData.Token;
