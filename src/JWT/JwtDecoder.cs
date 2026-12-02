@@ -248,11 +248,15 @@ namespace JWT
             if (jwt.Signature is null)
                 throw new ArgumentNullException(nameof(JwtParts.Signature));
 
-            var decodedPayload = DecodeToString(jwt.Payload);
+            // Read the segments before the algorithm factory runs, so the bytes that are verified
+            // are the ones that were decoded, even if a custom factory changes jwt.Parts.
+            var headerSegment = jwt.Header;
+            var payloadSegment = jwt.Payload;
+            var decodedPayload = DecodeToString(payloadSegment);
 #if NET8_0_OR_GREATER
             if (_urlEncoder is JwtBase64UrlEncoder && _jwtValidator is JwtValidator jwtValidator)
             {
-                ValidateWithSpans(jwt, keys, decodedPayload, jwtValidator);
+                ValidateWithSpans(jwt, headerSegment, payloadSegment, keys, decodedPayload, jwtValidator);
                 return decodedPayload;
             }
 #endif
@@ -261,14 +265,14 @@ namespace JWT
             var header = DecodeHeader<JwtHeader>(jwt);
             var algorithm = CreateAlgorithm(header, decodedPayload, jwt);
 
-            var bytesToSign = GetBytes(jwt.Header, '.', jwt.Payload);
+            var bytesToSign = GetBytes(headerSegment, '.', payloadSegment);
 
             ValidateSignature(keys, decodedPayload, algorithm, bytesToSign, decodedSignature);
             return decodedPayload;
         }
 
 #if NET8_0_OR_GREATER
-        private void ValidateWithSpans(JwtParts jwt, byte[][] keys, string decodedPayload, JwtValidator jwtValidator)
+        private void ValidateWithSpans(JwtParts jwt, string headerSegment, string payloadSegment, byte[][] keys, string decodedPayload, JwtValidator jwtValidator)
         {
             var signatureLength = JwtBase64UrlEncoder.GetMaxDecodedLength(jwt.Signature);
             byte[] rentedSignature = null;
@@ -285,13 +289,13 @@ namespace JWT
 
                 if (!algorithm.CanUseSpans())
                 {
-                    ValidateSignature(keys, decodedPayload, algorithm, GetBytes(jwt.Header, '.', jwt.Payload), decodedSignature.ToArray());
+                    ValidateSignature(keys, decodedPayload, algorithm, GetBytes(headerSegment, '.', payloadSegment), decodedSignature.ToArray());
                     return;
                 }
 
-                var bytesToSignLength = GetByteCount(jwt.Header) + 1 + GetByteCount(jwt.Payload);
+                var bytesToSignLength = GetByteCount(headerSegment) + 1 + GetByteCount(payloadSegment);
                 rentedBytesToSign = ArrayPool<byte>.Shared.Rent(bytesToSignLength);
-                var bytesToSign = rentedBytesToSign.AsSpan(0, GetBytes(jwt.Header, '.', jwt.Payload, rentedBytesToSign));
+                var bytesToSign = rentedBytesToSign.AsSpan(0, GetBytes(headerSegment, '.', payloadSegment, rentedBytesToSign));
 
                 if (algorithm is IAsymmetricAlgorithm asymmAlg)
                 {
