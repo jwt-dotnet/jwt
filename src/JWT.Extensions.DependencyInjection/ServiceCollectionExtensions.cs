@@ -65,7 +65,7 @@ namespace JWT
         {
             services.TryAddSingleton<IAlgorithmFactory, TFactory>();
             // Don't fall back to another factory registered as IAlgorithmFactory, e.g. by AddJwtEncoder
-            services.TryAddSingleton<IJwtDecoder>(p => new JwtDecoder(
+            services.TryAddSingleton<IJwtDecoder>(static p => new JwtDecoder(
                 p.GetRequiredService<IJsonSerializer>(),
                 p.GetRequiredService<IJwtValidator>(),
                 p.GetRequiredService<IBase64UrlEncoder>(),

@@ -4,7 +4,8 @@
 
 - Added support for AOT on .NET 8+
 - Added `SystemTextSerializer(JsonSerializerOptions)` constructor to supply source-generated metadata for custom payload types
-- Fixed `AddJwtDecoder<TFactory>()` and `AddJwt<TFactory>()` decoding with the algorithm factory registered by `AddJwtEncoder(...)`, and `AddJwtEncoder(...)` encoding with the one registered by `AddJwtDecoder<TFactory>()`, depending on registration order. The decoder now ignores an `IAlgorithmFactory` registration that is not a `TFactory`, and the encoder always uses the algorithm passed to `AddJwtEncoder(...)`
+- Fixed `AddJwtEncoder(...)` and `AddJwtDecoder<TFactory>()` using each other's algorithm factory, depending on registration order
+- `AddJwtDecoder<TFactory>()` now ignores an `IAlgorithmFactory` registration that is not a `TFactory`
 
 # JWT.Extensions.AspNetCore 11.3.0
 
