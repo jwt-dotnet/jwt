@@ -1,11 +1,14 @@
 # Unreleased
 
+# JWT.Extensions.DependencyInjection 5.0.0
+
+- Fixed `AddJwtEncoder(...)` and `AddJwtDecoder<TFactory>()` using each other's algorithm factory, depending on registration order
+- `AddJwtDecoder<TFactory>()` now ignores an `IAlgorithmFactory` registration that is not a `TFactory`
+
 # JWT 12.0.0, JWT.Extensions.AspNetCore 12.0.0, JWT.Extensions.DependencyInjection 4.0.0
 
 - Added support for AOT on .NET 8+
 - Added `SystemTextSerializer(JsonSerializerOptions)` constructor to supply source-generated metadata for custom payload types
-- Fixed `AddJwtEncoder(...)` and `AddJwtDecoder<TFactory>()` using each other's algorithm factory, depending on registration order
-- `AddJwtDecoder<TFactory>()` now ignores an `IAlgorithmFactory` registration that is not a `TFactory`
 
 # JWT.Extensions.AspNetCore 11.3.0
 
