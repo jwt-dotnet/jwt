@@ -1,6 +1,27 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <Copyright>Public Domain</Copyright>
+    <PackageDescription>Jwt.Net, a JWT (JSON Web Token) implementation for .NET</PackageDescription>
+    <Authors>Alexander Batishchev, John Sheehan, Michael Lehenbauer</Authors>
+    <PackageTags>jwt;json;authorization</PackageTags>
+    <PackageLicenseExpression>CC0-1.0</PackageLicenseExpression>
+    <RootNamespace>JWT</RootNamespace>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Version>12.1.0</Version>
+    <FileVersion>12.0.0.0</FileVersion>
+    <AssemblyVersion>12.0.0.0</AssemblyVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>11.2.0</PackageValidationBaselineVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
     <TargetFrameworks>netstandard1.3;netstandard2.0;net6.0;net8.0;net10.0;net35;net40;net462</TargetFrameworks>
   </PropertyGroup>
 
@@ -22,27 +43,6 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <TargetFrameworkIdentifier>.NETFramework,Version=10.0</TargetFrameworkIdentifier>
-  </PropertyGroup>
-
-  <PropertyGroup>
-    <Copyright>Public Domain</Copyright>
-    <PackageDescription>Jwt.Net, a JWT (JSON Web Token) implementation for .NET</PackageDescription>
-    <Authors>Alexander Batishchev, John Sheehan, Michael Lehenbauer</Authors>
-    <PackageTags>jwt;json;authorization</PackageTags>
-    <PackageLicenseExpression>CC0-1.0</PackageLicenseExpression>
-    <RootNamespace>JWT</RootNamespace>
-    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-  </PropertyGroup>
-
-  <PropertyGroup>
-    <Version>12.0.0</Version>
-    <FileVersion>12.0.0.0</FileVersion>
-    <AssemblyVersion>12.0.0.0</AssemblyVersion>
-  </PropertyGroup>
-
-  <PropertyGroup>
-    <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>11.2.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
