@@ -1,5 +1,10 @@
 # Unreleased
 
+# JWT 12.1.0
+
+- Reduced allocations when encoding and decoding tokens on .NET 8+
+- Added `JwtAlgorithm` as the common base class of the built-in algorithms
+
 # JWT.Extensions.DependencyInjection 5.0.0
 
 - Fixed `AddJwtEncoder(...)` and `AddJwtDecoder<TFactory>()` using each other's algorithm factory, depending on registration order
@@ -9,8 +14,6 @@
 
 - Added support for AOT on .NET 8+
 - Added `SystemTextSerializer(JsonSerializerOptions)` constructor to supply source-generated metadata for custom payload types
-- Reduced allocations when encoding and decoding tokens on .NET 8+
-- Added `JwtAlgorithm` as the common base class of the built-in algorithms
 
 # JWT.Extensions.AspNetCore 11.3.0
 
