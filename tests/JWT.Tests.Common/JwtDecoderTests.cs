@@ -159,6 +159,29 @@ namespace JWT.Tests
             factory.VerifyAll();
         }
 
+        [DynamicData(nameof(GetUrlEncoders))]
+        [TestMethod]
+        public void Decode_Should_Return_Verified_Payload_When_AlgorithmFactory_Changes_Parts(IBase64UrlEncoder urlEncoder)
+        {
+            const string key = TestData.Secret;
+            const string token = TestData.Token;
+            var otherPayload = new JwtParts(TestData.TokenWithNestedData).Payload;
+
+            var factory = new Mock<IAlgorithmFactory>();
+            factory.Setup(f => f.Create(It.IsAny<JwtDecoderContext>()))
+                   .Callback<JwtDecoderContext>(context => context.Token.Parts[1] = otherPayload)
+                   .Returns(TestData.HMACSHA256Algorithm);
+
+            var serializer = CreateSerializer();
+            var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
+            var decoder = new JwtDecoder(serializer, validator, urlEncoder, factory.Object);
+
+            var actual = decoder.Decode(token, key, verify: true);
+
+            actual.Should()
+                  .Be(serializer.Serialize(TestData.Customer), "because the returned payload should be the one whose signature was verified");
+        }
+
         [TestMethod]
         public void Decode_Without_Verify_And_Without_Algorithm_Should_Return_Token()
         {
@@ -574,5 +597,22 @@ namespace JWT.Tests
         
         private static IJsonSerializer CreateSerializer() =>
             new DefaultJsonSerializerFactory().Create();
+
+        private static IEnumerable<object[]> GetUrlEncoders()
+        {
+            yield return [new JwtBase64UrlEncoder()];
+            yield return [new CustomUrlEncoder()];
+        }
+
+        private sealed class CustomUrlEncoder : IBase64UrlEncoder
+        {
+            private readonly JwtBase64UrlEncoder _urlEncoder = new JwtBase64UrlEncoder();
+
+            public string Encode(byte[] input) =>
+                _urlEncoder.Encode(input);
+
+            public byte[] Decode(string input) =>
+                _urlEncoder.Decode(input);
+        }
     }
 }
