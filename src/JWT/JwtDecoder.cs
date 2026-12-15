@@ -243,8 +243,8 @@ namespace JWT
             if (jwt.Signature is null)
                 throw new ArgumentNullException(nameof(JwtParts.Signature));
 
-            // Read the segments before the algorithm factory runs, so the bytes that are verified
-            // are the ones that were decoded, even if a custom factory changes jwt.Parts.
+            // Read the segments once, so the header the algorithm factory sees and the bytes that are
+            // verified are the ones that were decoded, even if custom code changes jwt.Parts.
             var headerSegment = jwt.Header;
             var payloadSegment = jwt.Payload;
             var decodedPayload = DecodeToString(payloadSegment);
@@ -257,8 +257,7 @@ namespace JWT
 #endif
             var decodedSignature = _urlEncoder.Decode(jwt.Signature);
 
-            var header = DecodeHeader<JwtHeader>(jwt);
-            var algorithm = CreateAlgorithm(header, decodedPayload, jwt);
+            var algorithm = CreateAlgorithm(headerSegment, decodedPayload, jwt);
 
             var bytesToSign = GetBytes(headerSegment, '.', payloadSegment);
 
@@ -279,8 +278,7 @@ namespace JWT
             {
                 var decodedSignature = signatureBuffer.Slice(0, JwtBase64UrlEncoder.Decode(jwt.Signature, signatureBuffer));
 
-                var header = DecodeHeader<JwtHeader>(jwt);
-                var algorithm = CreateAlgorithm(header, decodedPayload, jwt);
+                var algorithm = CreateAlgorithm(headerSegment, decodedPayload, jwt);
 
                 if (!algorithm.CanUseSpans())
                 {
@@ -312,8 +310,9 @@ namespace JWT
         }
 #endif
 
-        private IJwtAlgorithm CreateAlgorithm(JwtHeader header, string decodedPayload, JwtParts jwt)
+        private IJwtAlgorithm CreateAlgorithm(string headerSegment, string decodedPayload, JwtParts jwt)
         {
+            var header = _jsonSerializer.Deserialize<JwtHeader>(DecodeToString(headerSegment));
             var algorithm = _algFactory.Create(JwtDecoderContext.Create(header, decodedPayload, jwt));
             if (algorithm is null)
                 throw new ArgumentNullException(nameof(algorithm));

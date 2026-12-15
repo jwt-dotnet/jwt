@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using AutoFixture;
 using FluentAssertions;
 using JWT.Algorithms;
@@ -180,6 +181,29 @@ namespace JWT.Tests
 
             actual.Should()
                   .Be(serializer.Serialize(TestData.Customer), "because the returned payload should be the one whose signature was verified");
+        }
+
+        [TestMethod]
+        public void Decode_Should_Pass_Verified_Header_To_AlgorithmFactory_When_UrlEncoder_Changes_Parts()
+        {
+            var jwt = new JwtParts(TestData.Token);
+            var otherHeader = new JwtParts(TestData.TokenByAsymmetricAlgorithm).Header;
+            var urlEncoder = new PartsChangingUrlEncoder(jwt, otherHeader);
+
+            string algorithmName = null;
+            var factory = new Mock<IAlgorithmFactory>();
+            factory.Setup(f => f.Create(It.IsAny<JwtDecoderContext>()))
+                   .Callback<JwtDecoderContext>(context => algorithmName = context.Header.Algorithm)
+                   .Returns(TestData.HMACSHA256Algorithm);
+
+            var serializer = CreateSerializer();
+            var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
+            var decoder = new JwtDecoder(serializer, validator, urlEncoder, factory.Object);
+
+            decoder.Decode(jwt, Encoding.UTF8.GetBytes(TestData.Secret), verify: true);
+
+            algorithmName.Should()
+                         .Be(nameof(JwtAlgorithmName.HS256), "because the algorithm factory should see the header whose signature is verified");
         }
 
         [TestMethod]
@@ -613,6 +637,28 @@ namespace JWT.Tests
 
             public byte[] Decode(string input) =>
                 _urlEncoder.Decode(input);
+        }
+
+        private sealed class PartsChangingUrlEncoder : IBase64UrlEncoder
+        {
+            private readonly JwtBase64UrlEncoder _urlEncoder = new JwtBase64UrlEncoder();
+            private readonly JwtParts _jwt;
+            private readonly string _header;
+
+            public PartsChangingUrlEncoder(JwtParts jwt, string header)
+            {
+                _jwt = jwt;
+                _header = header;
+            }
+
+            public string Encode(byte[] input) =>
+                _urlEncoder.Encode(input);
+
+            public byte[] Decode(string input)
+            {
+                _jwt.Parts[0] = _header;
+                return _urlEncoder.Decode(input);
+            }
         }
     }
 }
