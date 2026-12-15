@@ -243,21 +243,22 @@ namespace JWT
             if (jwt.Signature is null)
                 throw new ArgumentNullException(nameof(JwtParts.Signature));
 
-            // Read the segments once, so the header the algorithm factory sees and the bytes that are
+            // Read the segments once, so the token the algorithm factory sees and the bytes that are
             // verified are the ones that were decoded, even if custom code changes jwt.Parts.
             var headerSegment = jwt.Header;
             var payloadSegment = jwt.Payload;
+            var signatureSegment = jwt.Signature;
             var decodedPayload = DecodeToString(payloadSegment);
 #if NET8_0_OR_GREATER
             if (_urlEncoder is JwtBase64UrlEncoder && _jwtValidator is JwtValidator jwtValidator)
             {
-                ValidateWithSpans(jwt, headerSegment, payloadSegment, keys, decodedPayload, jwtValidator);
+                ValidateWithSpans(jwt, headerSegment, payloadSegment, signatureSegment, keys, decodedPayload, jwtValidator);
                 return decodedPayload;
             }
 #endif
-            var decodedSignature = _urlEncoder.Decode(jwt.Signature);
+            var decodedSignature = _urlEncoder.Decode(signatureSegment);
 
-            var algorithm = CreateAlgorithm(headerSegment, decodedPayload, jwt);
+            var algorithm = CreateAlgorithm(jwt, headerSegment, payloadSegment, signatureSegment, decodedPayload);
 
             var bytesToSign = GetBytes(headerSegment, '.', payloadSegment);
 
@@ -266,9 +267,9 @@ namespace JWT
         }
 
 #if NET8_0_OR_GREATER
-        private void ValidateWithSpans(JwtParts jwt, string headerSegment, string payloadSegment, byte[][] keys, string decodedPayload, JwtValidator jwtValidator)
+        private void ValidateWithSpans(JwtParts jwt, string headerSegment, string payloadSegment, string signatureSegment, byte[][] keys, string decodedPayload, JwtValidator jwtValidator)
         {
-            var signatureLength = JwtBase64UrlEncoder.GetMaxDecodedLength(jwt.Signature);
+            var signatureLength = JwtBase64UrlEncoder.GetMaxDecodedLength(signatureSegment);
             byte[] rentedSignature = null;
             Span<byte> signatureBuffer = signatureLength <= StackallocThreshold ?
                 stackalloc byte[StackallocThreshold] :
@@ -276,9 +277,9 @@ namespace JWT
             byte[] rentedBytesToSign = null;
             try
             {
-                var decodedSignature = signatureBuffer.Slice(0, JwtBase64UrlEncoder.Decode(jwt.Signature, signatureBuffer));
+                var decodedSignature = signatureBuffer.Slice(0, JwtBase64UrlEncoder.Decode(signatureSegment, signatureBuffer));
 
-                var algorithm = CreateAlgorithm(headerSegment, decodedPayload, jwt);
+                var algorithm = CreateAlgorithm(jwt, headerSegment, payloadSegment, signatureSegment, decodedPayload);
 
                 if (!algorithm.CanUseSpans())
                 {
@@ -310,10 +311,14 @@ namespace JWT
         }
 #endif
 
-        private IJwtAlgorithm CreateAlgorithm(string headerSegment, string decodedPayload, JwtParts jwt)
+        private IJwtAlgorithm CreateAlgorithm(JwtParts jwt, string headerSegment, string payloadSegment, string signatureSegment, string decodedPayload)
         {
             var header = _jsonSerializer.Deserialize<JwtHeader>(DecodeToString(headerSegment));
-            var algorithm = _algFactory.Create(JwtDecoderContext.Create(header, decodedPayload, jwt));
+            // Custom code changed jwt.Parts while decoding: give the factory the token that is verified.
+            var token = ReferenceEquals(jwt.Header, headerSegment) && ReferenceEquals(jwt.Payload, payloadSegment) && ReferenceEquals(jwt.Signature, signatureSegment) ?
+                jwt :
+                new JwtParts(new[] { headerSegment, payloadSegment, signatureSegment });
+            var algorithm = _algFactory.Create(JwtDecoderContext.Create(header, decodedPayload, token));
             if (algorithm is null)
                 throw new ArgumentNullException(nameof(algorithm));
             return algorithm;

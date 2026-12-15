@@ -187,13 +187,19 @@ namespace JWT.Tests
         public void Decode_Should_Pass_Verified_Header_To_AlgorithmFactory_When_UrlEncoder_Changes_Parts()
         {
             var jwt = new JwtParts(TestData.Token);
+            var verifiedHeader = jwt.Header;
             var otherHeader = new JwtParts(TestData.TokenByAsymmetricAlgorithm).Header;
             var urlEncoder = new PartsChangingUrlEncoder(jwt, otherHeader);
 
             string algorithmName = null;
+            string tokenHeader = null;
             var factory = new Mock<IAlgorithmFactory>();
             factory.Setup(f => f.Create(It.IsAny<JwtDecoderContext>()))
-                   .Callback<JwtDecoderContext>(context => algorithmName = context.Header.Algorithm)
+                   .Callback<JwtDecoderContext>(context =>
+                   {
+                       algorithmName = context.Header.Algorithm;
+                       tokenHeader = context.Token.Header;
+                   })
                    .Returns(TestData.HMACSHA256Algorithm);
 
             var serializer = CreateSerializer();
@@ -204,6 +210,8 @@ namespace JWT.Tests
 
             algorithmName.Should()
                          .Be(nameof(JwtAlgorithmName.HS256), "because the algorithm factory should see the header whose signature is verified");
+            tokenHeader.Should()
+                       .Be(verifiedHeader, "because the token the algorithm factory sees should be the one whose signature is verified");
         }
 
         [TestMethod]
