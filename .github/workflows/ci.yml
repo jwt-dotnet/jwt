@@ -24,7 +24,7 @@ env:
 jobs:
   build:
     name: build (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner || matrix.os }}
 
     strategy:
       fail-fast: false
@@ -33,6 +33,10 @@ jobs:
         - windows-latest
         - ubuntu-latest
         - macos-latest
+        # macos-latest arm64 runners are capacity-constrained, so pin macos-15 until that's resolved. The check name stays macos-latest because it's a required check.
+        include:
+        - os: macos-latest
+          runner: macos-15
 
     defaults:
       run:
