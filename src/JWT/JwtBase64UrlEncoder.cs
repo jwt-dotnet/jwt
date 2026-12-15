@@ -73,30 +73,18 @@ namespace JWT
         }
 
 #if NET8_0_OR_GREATER
-        /// <summary>
-        /// Checks the input like <see cref="Decode(string)" /> does and gets the size of the buffer to decode it into.
-        /// </summary>
-        /// <exception cref="ArgumentException" />
-        /// <exception cref="FormatException" />
         internal static int GetMaxDecodedLength(string input)
         {
             EnsureCanDecode(input);
             return Base64Url.GetMaxDecodedLength(input.Length);
         }
 
-        /// <summary>
-        /// Decodes input checked by <see cref="GetMaxDecodedLength" /> into a buffer of at least that size.
-        /// </summary>
-        /// <exception cref="FormatException" />
         internal static int Decode(string input, Span<byte> output) =>
             Base64Url.DecodeFromChars(input, output);
 
         internal static int GetEncodedLength(int length) =>
             Base64Url.GetEncodedLength(length);
 
-        /// <summary>
-        /// Encodes into <paramref name="output" /> as UTF-8, which must be at least <see cref="GetEncodedLength" /> long.
-        /// </summary>
         internal static int Encode(ReadOnlySpan<byte> input, Span<byte> output) =>
             Base64Url.EncodeToUtf8(input, output);
 

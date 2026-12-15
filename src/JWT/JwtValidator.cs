@@ -131,9 +131,6 @@ namespace JWT
         }
 
 #if NET8_0_OR_GREATER
-        /// <summary>
-        /// Same as <see cref="Validate(string, IAsymmetricAlgorithm, byte[], byte[])" /> without arrays.
-        /// </summary>
         internal void Validate(string decodedPayload, IAsymmetricAlgorithm alg, ReadOnlySpan<byte> bytesToSign, ReadOnlySpan<byte> decodedSignature)
         {
             if (_valParams.ValidateSignature && !alg.Verify(bytesToSign, decodedSignature))
@@ -144,9 +141,6 @@ namespace JWT
                 throw ex;
         }
 
-        /// <summary>
-        /// Same as <see cref="Validate(string, string, string[])" /> with the signatures computed from the keys, without arrays.
-        /// </summary>
         internal void Validate(string decodedPayload, IJwtAlgorithm alg, byte[][] keys, ReadOnlySpan<byte> bytesToSign, ReadOnlySpan<byte> decodedSignature)
         {
             if (_valParams.ValidateSignature && !IsAnySignatureValid(alg, keys, bytesToSign, decodedSignature, out var signatures))
@@ -157,10 +151,6 @@ namespace JWT
                 throw ex;
         }
 
-        /// <summary>
-        /// Signs the bytes with each key once and compares each result in constant time.
-        /// </summary>
-        /// <param name="signatures">When no signature matches, the Base64 signature of every key, for the exception.</param>
         private static bool IsAnySignatureValid(IJwtAlgorithm alg, byte[][] keys, ReadOnlySpan<byte> bytesToSign, ReadOnlySpan<byte> decodedSignature, out string[] signatures)
         {
             signatures = null;

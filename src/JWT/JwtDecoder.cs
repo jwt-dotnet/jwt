@@ -234,7 +234,6 @@ namespace JWT
         public void Validate(JwtParts jwt, params byte[][] keys) =>
             ValidateAndDecode(jwt, keys);
 
-        /// <returns>The decoded payload</returns>
         private string ValidateAndDecode(JwtParts jwt, byte[][] keys)
         {
             if (jwt is null)
