@@ -16,25 +16,36 @@ namespace JWT.Extensions.AspNetCore
         private readonly IIdentityFactory _identityFactory;
         private readonly ITicketFactory _ticketFactory;
 
+#if NET8_0_OR_GREATER
         public JwtAuthenticationHandler(
             IJwtDecoder jwtDecoder,
             IIdentityFactory identityFactory,
             ITicketFactory ticketFactory,
             IOptionsMonitor<JwtAuthenticationOptions> optionsMonitor,
             ILoggerFactory loggerFactory,
-#if NET8_0_OR_GREATER
             UrlEncoder urlEncoder)
             : base(optionsMonitor, loggerFactory, urlEncoder)
-#else
-            UrlEncoder urlEncoder,
-            ISystemClock clock)
-            : base(optionsMonitor, loggerFactory, urlEncoder, clock)
-#endif
         {
             _jwtDecoder = jwtDecoder;
             _identityFactory = identityFactory;
             _ticketFactory = ticketFactory;
         }
+#else
+        public JwtAuthenticationHandler(
+            IJwtDecoder jwtDecoder,
+            IIdentityFactory identityFactory,
+            ITicketFactory ticketFactory,
+            IOptionsMonitor<JwtAuthenticationOptions> optionsMonitor,
+            ILoggerFactory loggerFactory,
+            UrlEncoder urlEncoder,
+            ISystemClock clock)
+            : base(optionsMonitor, loggerFactory, urlEncoder, clock)
+        {
+            _jwtDecoder = jwtDecoder;
+            _identityFactory = identityFactory;
+            _ticketFactory = ticketFactory;
+        }
+#endif
 
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
