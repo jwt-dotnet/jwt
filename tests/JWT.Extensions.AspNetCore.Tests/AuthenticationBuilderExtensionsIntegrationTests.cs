@@ -23,17 +23,12 @@ namespace JWT.Extensions.AspNetCore.Tests
         public async Task AddJwt_Should_Validate_Expiration_Using_Registered_TimeProvider()
         {
             // Arrange
-            Action<AuthenticationBuilder> configure = builder =>
+            // Act
+            var expired = await ValidateExpirationAsync(static builder =>
             {
                 builder.Services.AddSingleton<IAlgorithmFactory, HMACSHAAlgorithmFactory>();
-                builder.AddJwt(options =>
-                {
-                    options.Keys = TestData.Secrets;
-                });
-            };
-
-            // Act
-            var expired = await ValidateExpirationAsync(configure);
+                builder.AddJwt(static options => options.Keys = TestData.Secrets);
+            });
 
             // Assert
             expired.Succeeded.Should().BeFalse();
@@ -44,16 +39,9 @@ namespace JWT.Extensions.AspNetCore.Tests
         public async Task AddJwtT_Should_Validate_Expiration_Using_Registered_TimeProvider()
         {
             // Arrange
-            Action<AuthenticationBuilder> configure = builder =>
-            {
-                builder.AddJwt<HMACSHAAlgorithmFactory>(options =>
-                {
-                    options.Keys = TestData.Secrets;
-                });
-            };
-
             // Act
-            var expired = await ValidateExpirationAsync(configure);
+            var expired = await ValidateExpirationAsync(static builder =>
+                builder.AddJwt<HMACSHAAlgorithmFactory>(static options => options.Keys = TestData.Secrets));
 
             // Assert
             expired.Succeeded.Should().BeFalse();
@@ -64,17 +52,12 @@ namespace JWT.Extensions.AspNetCore.Tests
         public async Task AddJwt_Should_Validate_Expiration_Using_Registered_Clock()
         {
             // Arrange
-            Action<AuthenticationBuilder> configure = builder =>
+            // Act
+            var expired = await ValidateExpirationAsync(static builder =>
             {
                 builder.Services.AddSingleton<IAlgorithmFactory, HMACSHAAlgorithmFactory>();
-                builder.AddJwt(options =>
-                {
-                    options.Keys = TestData.Secrets;
-                });
-            };
-
-            // Act
-            var expired = await ValidateExpirationAsync(configure);
+                builder.AddJwt(static options => options.Keys = TestData.Secrets);
+            });
 
             // Assert
             expired.Succeeded.Should().BeFalse();
@@ -85,16 +68,9 @@ namespace JWT.Extensions.AspNetCore.Tests
         public async Task AddJwtT_Should_Validate_Expiration_Using_Registered_Clock()
         {
             // Arrange
-            Action<AuthenticationBuilder> configure = builder =>
-            {
-                builder.AddJwt<HMACSHAAlgorithmFactory>(options =>
-                {
-                    options.Keys = TestData.Secrets;
-                });
-            };
-
             // Act
-            var expired = await ValidateExpirationAsync(configure);
+            var expired = await ValidateExpirationAsync(static builder =>
+                builder.AddJwt<HMACSHAAlgorithmFactory>(static options => options.Keys = TestData.Secrets));
 
             // Assert
             expired.Succeeded.Should().BeFalse();
@@ -182,7 +158,7 @@ namespace JWT.Extensions.AspNetCore.Tests
         public void AddJwt_Should_Use_System_TimeProvider_By_Default()
         {
             // Arrange
-            using var host = CreateHost(builder => builder.AddJwt());
+            using var host = CreateHost(static builder => builder.AddJwt());
             var registeredTimeProvider = host.Services.GetRequiredService<TimeProvider>();
             var dateTimeProvider = host.Services.GetRequiredService<IDateTimeProvider>();
 
