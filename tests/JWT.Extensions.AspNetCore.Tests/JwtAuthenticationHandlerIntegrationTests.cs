@@ -106,7 +106,16 @@ namespace JWT.Extensions.AspNetCore.Tests
             response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
-        [DynamicData(nameof(GetNumericDateClaimCases))]
+        [DataRow("exp", "NaN", HttpStatusCode.Unauthorized)]
+        [DataRow("exp", "Infinity", HttpStatusCode.Unauthorized)]
+        [DataRow("exp", "9999999999", HttpStatusCode.Unauthorized)]
+        [DataRow("exp", null, HttpStatusCode.Unauthorized)]
+        [DataRow("exp", 9999999999L, HttpStatusCode.OK)]
+        [DataRow("nbf", "NaN", HttpStatusCode.Unauthorized)]
+        [DataRow("nbf", "Infinity", HttpStatusCode.Unauthorized)]
+        [DataRow("nbf", "9999999999", HttpStatusCode.Unauthorized)]
+        [DataRow("nbf", null, HttpStatusCode.Unauthorized)]
+        [DataRow("nbf", 0L, HttpStatusCode.OK)]
         [TestMethod]
         public async Task Request_Should_Validate_Numeric_Date_Claim(string claim, object value, HttpStatusCode expected)
         {
@@ -125,20 +134,6 @@ namespace JWT.Extensions.AspNetCore.Tests
             var response = await client.GetAsync("https://example.com/", _cancellationToken);
 
             response.StatusCode.Should().Be(expected);
-        }
-
-        private static IEnumerable<object[]> GetNumericDateClaimCases()
-        {
-            yield return new object[] { "exp", "NaN", HttpStatusCode.Unauthorized };
-            yield return new object[] { "exp", "Infinity", HttpStatusCode.Unauthorized };
-            yield return new object[] { "exp", "9999999999", HttpStatusCode.Unauthorized };
-            yield return new object[] { "exp", null, HttpStatusCode.Unauthorized };
-            yield return new object[] { "exp", 9999999999L, HttpStatusCode.OK };
-            yield return new object[] { "nbf", "NaN", HttpStatusCode.Unauthorized };
-            yield return new object[] { "nbf", "Infinity", HttpStatusCode.Unauthorized };
-            yield return new object[] { "nbf", "9999999999", HttpStatusCode.Unauthorized };
-            yield return new object[] { "nbf", null, HttpStatusCode.Unauthorized };
-            yield return new object[] { "nbf", 0L, HttpStatusCode.OK };
         }
 
         [TestMethod]
