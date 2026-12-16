@@ -37,23 +37,23 @@ namespace JWT.Extensions.AspNetCore.Tests
                                   .Encode();
 
             using var host = CreateHost(builder =>
-            {
-#if NET8_0_OR_GREATER
-                builder.Services.AddSingleton<TimeProvider>(clock);
-#else
-                builder.Services.AddSingleton<ISystemClock>(clock.Object);
-#endif
-                if (useGenericOverload)
-                    builder.AddJwt<HMACSHAAlgorithmFactory>(options =>
-                    {
-                        options.Keys = TestData.Secrets;
-                    });
-                else
                 {
-                    builder.Services.AddSingleton<IAlgorithmFactory, HMACSHAAlgorithmFactory>();
-                    builder.AddJwt(options => options.Keys = TestData.Secrets);
-                }
-            });
+    #if NET8_0_OR_GREATER
+                    builder.Services.AddSingleton<TimeProvider>(clock);
+    #else
+                    builder.Services.AddSingleton<ISystemClock>(clock.Object);
+    #endif
+                    if (useGenericOverload)
+                        builder.AddJwt<HMACSHAAlgorithmFactory>(options =>
+                        {
+                            options.Keys = TestData.Secrets;
+                        });
+                    else
+                    {
+                        builder.Services.AddSingleton<IAlgorithmFactory, HMACSHAAlgorithmFactory>();
+                        builder.AddJwt(options => options.Keys = TestData.Secrets);
+                    }
+                });
 
             var valid = await AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
             valid.Succeeded.Should().BeTrue();
@@ -63,36 +63,56 @@ namespace JWT.Extensions.AspNetCore.Tests
 #else
             now = now.AddMinutes(2);
 #endif
+
             var expired = await AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
             expired.Succeeded.Should().BeFalse();
             expired.Failure.Should().BeOfType<TokenExpiredException>();
         }
 
-        [DataRow(false)]
-        [DataRow(true)]
         [TestMethod]
-        public void AddJwt_Should_Preserve_Registered_DateTimeProvider(bool useGenericOverload)
+        public void AddJwt_Should_Preserve_Registered_DateTimeProvider()
         {
+            // Arrange
             var provider = Mock.Of<IDateTimeProvider>();
-            using var host = CreateHost(builder =>
-            {
-                builder.Services.AddSingleton(provider);
-                if (useGenericOverload)
-                    builder.AddJwt<HMACSHAAlgorithmFactory>();
-                else
-                    builder.AddJwt();
-            });
 
-            host.Services.GetRequiredService<IDateTimeProvider>().Should().BeSameAs(provider);
+            // Act
+            using var host = CreateHost(builder =>
+                builder.Services
+                       .AddSingleton(provider)
+                       .AddJwt());
+
+            // Arrange
+            var provider = host.Services.GetRequiredService<IDateTimeProvider>();
+            provider.Should().BeSameAs(provider);
+        }
+
+        [TestMethod]
+        public void AddJwtOfT_Should_Preserve_Registered_DateTimeProvider()
+        {
+            // Arrange
+            var provider = Mock.Of<IDateTimeProvider>();
+
+            // Act
+            using var host = CreateHost(builder =>
+                builder.Services
+                       .AddSingleton(provider)
+                       .AddJwt<HMACSHAAlgorithmFactory>());
+
+            // Arrange
+            var provider = host.Services.GetRequiredService<IDateTimeProvider>();
+            provider.Should().BeSameAs(provider);
         }
 
 #if NET8_0_OR_GREATER
         [TestMethod]
         public void AddJwt_Should_Use_System_TimeProvider_By_Default()
         {
+            // Arrange
+            // Act
+            // Assert
             using var host = CreateHost(builder => builder.AddJwt());
-
             host.Services.GetRequiredService<TimeProvider>().Should().BeSameAs(TimeProvider.System);
+
             var now = host.Services.GetRequiredService<IDateTimeProvider>().GetNow();
             now.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromSeconds(5));
         }
@@ -109,10 +129,8 @@ namespace JWT.Extensions.AspNetCore.Tests
                                   .Encode();
 
             using var host = CreateHost(static builder =>
-            {
                 builder.Services.AddJwtEncoder<HMACSHA256Algorithm>();
-                builder.AddJwt<HMACSHAAlgorithmFactory>(static options => options.Keys = TestData.Secrets);
-            });
+                builder.AddJwt<HMACSHAAlgorithmFactory>(static options => options.Keys = TestData.Secrets));
 
             // Act
             var result = await AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
