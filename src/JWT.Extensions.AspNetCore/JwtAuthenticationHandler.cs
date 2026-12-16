@@ -22,9 +22,14 @@ namespace JWT.Extensions.AspNetCore
             ITicketFactory ticketFactory,
             IOptionsMonitor<JwtAuthenticationOptions> optionsMonitor,
             ILoggerFactory loggerFactory,
+#if NET8_0_OR_GREATER
+            UrlEncoder urlEncoder)
+            : base(optionsMonitor, loggerFactory, urlEncoder)
+#else
             UrlEncoder urlEncoder,
             ISystemClock clock)
             : base(optionsMonitor, loggerFactory, urlEncoder, clock)
+#endif
         {
             _jwtDecoder = jwtDecoder;
             _identityFactory = identityFactory;
