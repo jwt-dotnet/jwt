@@ -116,7 +116,9 @@ namespace JWT.Extensions.AspNetCore.Tests
 
             var loggerFactory = NullLoggerFactory.Instance;
             var encoder = UrlEncoder.Default;
+#if !NET8_0_OR_GREATER
             var clock = new SystemClock();
+#endif
 
             var handler = new JwtAuthenticationHandler(
                 decoder,
@@ -124,8 +126,12 @@ namespace JWT.Extensions.AspNetCore.Tests
                 new DefaultTicketFactory(),
                 optionsMonitor.Object,
                 loggerFactory,
+#if NET8_0_OR_GREATER
+                encoder);
+#else
                 encoder,
                 clock);
+#endif
 
             var scheme = new AuthenticationScheme(JwtAuthenticationDefaults.AuthenticationScheme, JwtAuthenticationDefaults.AuthenticationScheme, typeof(JwtAuthenticationHandler));
             var context = new DefaultHttpContext
