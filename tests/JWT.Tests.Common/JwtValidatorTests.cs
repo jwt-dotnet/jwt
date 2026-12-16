@@ -20,7 +20,11 @@ namespace JWT.Tests
         [TestMethod]
         public void TryValidate_Should_Reject_NonNumeric_Date_Claim_With_JsonNetSerializer(string claim, string value)
         {
-            AssertRejectsNonNumericDateClaim(new JsonNetSerializer(), claim, value);
+            // Arrange
+            var serializer = new JsonNetSerializer();
+
+            // Act & Assert
+            AssertRejectsNonNumericDateClaim(serializer, claim, value);
         }
 
 #if NET462_OR_GREATER || NET6_0_OR_GREATER || NETSTANDARD2_0_OR_GREATER
@@ -28,7 +32,11 @@ namespace JWT.Tests
         [TestMethod]
         public void TryValidate_Should_Reject_NonNumeric_Date_Claim_With_SystemTextSerializer(string claim, string value)
         {
-            AssertRejectsNonNumericDateClaim(new SystemTextSerializer(), claim, value);
+            // Arrange
+            var serializer = new SystemTextSerializer();
+
+            // Act & Assert
+            AssertRejectsNonNumericDateClaim(serializer, claim, value);
         }
 #endif
 
@@ -36,7 +44,11 @@ namespace JWT.Tests
         [TestMethod]
         public void TryValidate_Should_Accept_Numeric_Date_Claim_With_JsonNetSerializer(string claim, string value)
         {
-            AssertAcceptsNumericDateClaim(new JsonNetSerializer(), claim, value);
+            // Arrange
+            var serializer = new JsonNetSerializer();
+
+            // Act & Assert
+            AssertAcceptsNumericDateClaim(serializer, claim, value);
         }
 
 #if NET462_OR_GREATER || NET6_0_OR_GREATER || NETSTANDARD2_0_OR_GREATER
@@ -44,16 +56,24 @@ namespace JWT.Tests
         [TestMethod]
         public void TryValidate_Should_Accept_Numeric_Date_Claim_With_SystemTextSerializer(string claim, string value)
         {
-            AssertAcceptsNumericDateClaim(new SystemTextSerializer(), claim, value);
+            // Arrange
+            var serializer = new SystemTextSerializer();
+
+            // Act & Assert
+            AssertAcceptsNumericDateClaim(serializer, claim, value);
         }
 #endif
 
         private static void AssertRejectsNonNumericDateClaim(IJsonSerializer serializer, string claim, string value)
         {
+            // Arrange
             var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
             var payload = $$"""{"{{claim}}":{{value}}}""";
+
+            // Act
             var valid = validator.TryValidate(payload, "signature", "signature", out var ex);
 
+            // Assert
             valid.Should().BeFalse();
             ex.Should().BeOfType<SignatureVerificationException>()
               .Which.Message.Should().Be($"Claim '{claim}' must be a number.");
@@ -61,10 +81,14 @@ namespace JWT.Tests
 
         private static void AssertAcceptsNumericDateClaim(IJsonSerializer serializer, string claim, string value)
         {
+            // Arrange
             var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
             var payload = $$"""{"{{claim}}":{{value}}}""";
+
+            // Act
             var valid = validator.TryValidate(payload, "signature", "signature", out var ex);
 
+            // Assert
             valid.Should().BeTrue();
             ex.Should().BeNull();
         }
@@ -73,13 +97,16 @@ namespace JWT.Tests
         [TestMethod]
         public void TryValidate_Should_Reject_NonFinite_Date_Claim(string claim, double value)
         {
+            // Arrange
             var serializer = new Mock<IJsonSerializer>();
             serializer.Setup(s => s.Deserialize(typeof(Dictionary<string, object>), It.IsAny<string>()))
                       .Returns(new Dictionary<string, object> { { claim, value } });
             var validator = new JwtValidator(serializer.Object, new UtcDateTimeProvider());
 
+            // Act
             var valid = validator.TryValidate("{}", "signature", "signature", out var ex);
 
+            // Assert
             valid.Should().BeFalse();
             ex.Should().BeOfType<SignatureVerificationException>();
         }
@@ -87,13 +114,16 @@ namespace JWT.Tests
         [TestMethod]
         public void TryValidate_Should_Reject_Enum_Date_Claim()
         {
+            // Arrange
             var serializer = new Mock<IJsonSerializer>();
             serializer.Setup(s => s.Deserialize(typeof(Dictionary<string, object>), It.IsAny<string>()))
                       .Returns(new Dictionary<string, object> { { "exp", DayOfWeek.Monday } });
             var validator = new JwtValidator(serializer.Object, new UtcDateTimeProvider());
 
+            // Act
             var valid = validator.TryValidate("{}", "signature", "signature", out var ex);
 
+            // Assert
             valid.Should().BeFalse();
             ex.Should().BeOfType<SignatureVerificationException>()
               .Which.Message.Should().Be("Claim 'exp' must be a number.");
@@ -103,13 +133,16 @@ namespace JWT.Tests
         [TestMethod]
         public void TryValidate_Should_Accept_Numeric_Date_Claim_Types(object value)
         {
+            // Arrange
             var serializer = new Mock<IJsonSerializer>();
             serializer.Setup(s => s.Deserialize(typeof(Dictionary<string, object>), It.IsAny<string>()))
                       .Returns(new Dictionary<string, object> { { "nbf", value } });
             var validator = new JwtValidator(serializer.Object, new UtcDateTimeProvider());
 
+            // Act
             var valid = validator.TryValidate("{}", "signature", "signature", out var ex);
 
+            // Assert
             valid.Should().BeTrue();
             ex.Should().BeNull();
         }

@@ -119,6 +119,7 @@ namespace JWT.Extensions.AspNetCore.Tests
         [TestMethod]
         public async Task Request_Should_Validate_Numeric_Date_Claim(string claim, object value, HttpStatusCode expected)
         {
+            // Arrange
             var algorithm = new HMACSHA256Algorithm();
             var encoder = new JwtEncoder(algorithm, new JsonNetSerializer(), new JwtBase64UrlEncoder());
             var payload = new Dictionary<string, object>
@@ -131,8 +132,10 @@ namespace JWT.Extensions.AspNetCore.Tests
             using var client = host.GetTestClient();
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtAuthenticationDefaults.AuthenticationScheme, token);
 
+            // Act
             var response = await client.GetAsync("https://example.com/", _cancellationToken);
 
+            // Assert
             response.StatusCode.Should().Be(expected);
         }
 
