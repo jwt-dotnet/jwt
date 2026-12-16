@@ -7,6 +7,9 @@ using JWT.Exceptions;
 using JWT.Tests.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
+#if NET8_0_OR_GREATER
+using Microsoft.Extensions.Time.Testing;
+#endif
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 
@@ -20,11 +23,11 @@ namespace JWT.Extensions.AspNetCore.Tests
         [DataRow(true)]
         public async Task AddJwt_Should_Validate_Expiration_Using_Registered_Clock(bool useGenericOverload)
         {
-            var now = DateTimeOffset.FromUnixTimeSeconds(1700000000);
 #if NET8_0_OR_GREATER
-            var clock = new Mock<TimeProvider>();
-            clock.Setup(x => x.GetUtcNow()).Returns(() => now);
+            var clock = new FakeTimeProvider(DateTimeOffset.FromUnixTimeSeconds(1700000000));
+            var now = clock.GetUtcNow();
 #else
+            var now = DateTimeOffset.FromUnixTimeSeconds(1700000000);
             var clock = new Mock<ISystemClock>();
             clock.Setup(x => x.UtcNow).Returns(() => now);
 #endif
@@ -37,7 +40,7 @@ namespace JWT.Extensions.AspNetCore.Tests
             using var host = CreateHost(builder =>
             {
 #if NET8_0_OR_GREATER
-                builder.Services.AddSingleton(clock.Object);
+                builder.Services.AddSingleton<TimeProvider>(clock);
 #else
                 builder.Services.AddSingleton<ISystemClock>(clock.Object);
 #endif
@@ -51,10 +54,14 @@ namespace JWT.Extensions.AspNetCore.Tests
             });
 
             var valid = await AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
-            now = now.AddMinutes(2);
-            var expired = await AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
-
             valid.Succeeded.Should().BeTrue();
+
+#if NET8_0_OR_GREATER
+            clock.Advance(TimeSpan.FromMinutes(2));
+#else
+            now = now.AddMinutes(2);
+#endif
+            var expired = await AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
             expired.Succeeded.Should().BeFalse();
             expired.Failure.Should().BeOfType<TokenExpiredException>();
         }
