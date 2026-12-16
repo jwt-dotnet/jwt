@@ -18,32 +18,55 @@ namespace JWT.Tests
     {
         [DynamicData(nameof(GetNonNumericDateClaims))]
         [TestMethod]
-        public void TryValidate_Should_Reject_NonNumeric_Date_Claim(string claim, string value)
+        public void TryValidate_Should_Reject_NonNumeric_Date_Claim_With_JsonNetSerializer(string claim, string value)
         {
-            foreach (var serializer in GetSerializers())
-            {
-                var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
-                var payload = $"{{\"{claim}\":{value}}}";
-                var valid = validator.TryValidate(payload, "signature", "signature", out var ex);
-
-                valid.Should().BeFalse();
-                ex.Should().BeOfType<SignatureVerificationException>()
-                  .Which.Message.Should().Be($"Claim '{claim}' must be a number.");
-            }
+            AssertRejectsNonNumericDateClaim(new JsonNetSerializer(), claim, value);
         }
+
+#if NET462_OR_GREATER || NET6_0_OR_GREATER || NETSTANDARD2_0_OR_GREATER
+        [DynamicData(nameof(GetNonNumericDateClaims))]
+        [TestMethod]
+        public void TryValidate_Should_Reject_NonNumeric_Date_Claim_With_SystemTextSerializer(string claim, string value)
+        {
+            AssertRejectsNonNumericDateClaim(new SystemTextSerializer(), claim, value);
+        }
+#endif
 
         [DynamicData(nameof(GetNumericDateClaims))]
         [TestMethod]
-        public void TryValidate_Should_Accept_Numeric_Date_Claim(string claim, string value)
+        public void TryValidate_Should_Accept_Numeric_Date_Claim_With_JsonNetSerializer(string claim, string value)
         {
-            foreach (var serializer in GetSerializers())
-            {
-                var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
-                var valid = validator.TryValidate($"{{\"{claim}\":{value}}}", "signature", "signature", out var ex);
+            AssertAcceptsNumericDateClaim(new JsonNetSerializer(), claim, value);
+        }
 
-                valid.Should().BeTrue();
-                ex.Should().BeNull();
-            }
+#if NET462_OR_GREATER || NET6_0_OR_GREATER || NETSTANDARD2_0_OR_GREATER
+        [DynamicData(nameof(GetNumericDateClaims))]
+        [TestMethod]
+        public void TryValidate_Should_Accept_Numeric_Date_Claim_With_SystemTextSerializer(string claim, string value)
+        {
+            AssertAcceptsNumericDateClaim(new SystemTextSerializer(), claim, value);
+        }
+#endif
+
+        private static void AssertRejectsNonNumericDateClaim(IJsonSerializer serializer, string claim, string value)
+        {
+            var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
+            var payload = $$"""{"{{claim}}":{{value}}}""";
+            var valid = validator.TryValidate(payload, "signature", "signature", out var ex);
+
+            valid.Should().BeFalse();
+            ex.Should().BeOfType<SignatureVerificationException>()
+              .Which.Message.Should().Be($"Claim '{claim}' must be a number.");
+        }
+
+        private static void AssertAcceptsNumericDateClaim(IJsonSerializer serializer, string claim, string value)
+        {
+            var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
+            var payload = $$"""{"{{claim}}":{{value}}}""";
+            var valid = validator.TryValidate(payload, "signature", "signature", out var ex);
+
+            valid.Should().BeTrue();
+            ex.Should().BeNull();
         }
 
         [DynamicData(nameof(GetNonFiniteDateClaims))]
@@ -110,14 +133,6 @@ namespace JWT.Tests
             yield return new object[] { "nbf", Double.NaN };
             yield return new object[] { "nbf", Double.PositiveInfinity };
             yield return new object[] { "nbf", Double.NegativeInfinity };
-        }
-
-        private static IEnumerable<IJsonSerializer> GetSerializers()
-        {
-            yield return new JsonNetSerializer();
-#if NET462_OR_GREATER || NET6_0_OR_GREATER || NETSTANDARD2_0_OR_GREATER
-            yield return new SystemTextSerializer();
-#endif
         }
 
         [TestMethod]
