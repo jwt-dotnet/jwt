@@ -18,9 +18,9 @@ namespace JWT.Extensions.AspNetCore.Tests
     [TestClass]
     public class AuthenticationBuilderExtensionsIntegrationTests : AuthenticationIntegrationTestsBase
     {
-        [DataTestMethod]
         [DataRow(false)]
         [DataRow(true)]
+        [TestMethod]
         public async Task AddJwt_Should_Validate_Expiration_Using_Registered_Clock(bool useGenericOverload)
         {
             var now = DateTimeOffset.FromUnixTimeSeconds(1700000000);
@@ -44,7 +44,10 @@ namespace JWT.Extensions.AspNetCore.Tests
                 builder.Services.AddSingleton<ISystemClock>(clock.Object);
 #endif
                 if (useGenericOverload)
-                    builder.AddJwt<HMACSHAAlgorithmFactory>(options => options.Keys = TestData.Secrets);
+                    builder.AddJwt<HMACSHAAlgorithmFactory>(options =>
+                    {
+                        options.Keys = TestData.Secrets;
+                    });
                 else
                 {
                     builder.Services.AddSingleton<IAlgorithmFactory, HMACSHAAlgorithmFactory>();
@@ -53,21 +56,21 @@ namespace JWT.Extensions.AspNetCore.Tests
             });
 
             var valid = await AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
+            valid.Succeeded.Should().BeTrue();
+
 #if NET8_0_OR_GREATER
             clock.Advance(TimeSpan.FromMinutes(2));
 #else
             now = now.AddMinutes(2);
 #endif
             var expired = await AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
-
-            valid.Succeeded.Should().BeTrue();
             expired.Succeeded.Should().BeFalse();
             expired.Failure.Should().BeOfType<TokenExpiredException>();
         }
 
-        [DataTestMethod]
         [DataRow(false)]
         [DataRow(true)]
+        [TestMethod]
         public void AddJwt_Should_Preserve_Registered_DateTimeProvider(bool useGenericOverload)
         {
             var provider = Mock.Of<IDateTimeProvider>();

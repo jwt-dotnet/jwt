@@ -369,12 +369,11 @@ public void Configure(IApplicationBuilder app)
 }
 ```
 
-On .NET 8 and later, `AddJwt` uses the `TimeProvider` registered in dependency injection
-for token time validation, defaulting to `TimeProvider.System`. Register a custom
-`TimeProvider` before calling `AddJwt` to control the clock. Earlier targets use
-`ISystemClock`. An existing `IDateTimeProvider` registration takes precedence.
-When constructing `JwtAuthenticationHandler` directly on .NET 8 or later, omit
-the `ISystemClock` constructor argument.
+On .NET 8 and later, `AddJwt` uses the `TimeProvider` registered in dependency injection for token time validation, defaulting to `TimeProvider.System`.
+Register a custom `TimeProvider` before calling `AddJwt` to control the clock.
+Earlier targets use `ISystemClock`.
+An existing `IDateTimeProvider` registration takes precedence.
+When constructing `JwtAuthenticationHandler` directly on .NET 8 or later, omit the `ISystemClock` constructor argument.
 
 ### Custom factories to produce Identity or AuthenticationTicket
 
