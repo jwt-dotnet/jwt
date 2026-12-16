@@ -61,6 +61,21 @@ namespace JWT.Tests
             ex.Should().BeOfType<SignatureVerificationException>();
         }
 
+        [TestMethod]
+        public void TryValidate_Should_Reject_Enum_Date_Claim()
+        {
+            var serializer = new Mock<IJsonSerializer>();
+            serializer.Setup(s => s.Deserialize(typeof(Dictionary<string, object>), It.IsAny<string>()))
+                      .Returns(new Dictionary<string, object> { { "exp", DayOfWeek.Monday } });
+            var validator = new JwtValidator(serializer.Object, new UtcDateTimeProvider());
+
+            var valid = validator.TryValidate("{}", "signature", "signature", out var ex);
+
+            valid.Should().BeFalse();
+            ex.Should().BeOfType<SignatureVerificationException>()
+              .Which.Message.Should().Be("Claim 'exp' must be a number.");
+        }
+
         private static IEnumerable<object[]> GetNonNumericDateClaims()
         {
             yield return new object[] { "exp", "\"NaN\"" };

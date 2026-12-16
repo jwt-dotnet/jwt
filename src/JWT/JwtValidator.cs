@@ -291,15 +291,30 @@ namespace JWT
 
         private static bool TryGetNumericDate(object value, out double result)
         {
-            if (value is byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal)
-            {
-                result = Convert.ToDouble(value);
-                return !Double.IsNaN(result) && !Double.IsInfinity(result);
-            }
-            else
+            if (value == null || value.GetType().IsEnum)
             {
                 result = 0;
                 return false;
+            }
+
+            switch (Type.GetTypeCode(value.GetType()))
+            {
+                case TypeCode.Byte:
+                case TypeCode.SByte:
+                case TypeCode.Int16:
+                case TypeCode.UInt16:
+                case TypeCode.Int32:
+                case TypeCode.UInt32:
+                case TypeCode.Int64:
+                case TypeCode.UInt64:
+                case TypeCode.Single:
+                case TypeCode.Double:
+                case TypeCode.Decimal:
+                    result = Convert.ToDouble(value);
+                    return !Double.IsNaN(result) && !Double.IsInfinity(result);
+                default:
+                    result = 0;
+                    return false;
             }
         }
     }
