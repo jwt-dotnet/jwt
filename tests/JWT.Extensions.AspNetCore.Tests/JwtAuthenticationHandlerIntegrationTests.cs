@@ -106,31 +106,41 @@ namespace JWT.Extensions.AspNetCore.Tests
             response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
-        [DataTestMethod]
-        [DataRow("exp", "NaN", HttpStatusCode.Unauthorized)]
-        [DataRow("exp", "Infinity", HttpStatusCode.Unauthorized)]
-        [DataRow("exp", "9999999999", HttpStatusCode.Unauthorized)]
-        [DataRow("exp", null, HttpStatusCode.Unauthorized)]
-        [DataRow("exp", 9999999999L, HttpStatusCode.OK)]
-        [DataRow("nbf", "NaN", HttpStatusCode.Unauthorized)]
-        [DataRow("nbf", "Infinity", HttpStatusCode.Unauthorized)]
-        [DataRow("nbf", "9999999999", HttpStatusCode.Unauthorized)]
-        [DataRow("nbf", null, HttpStatusCode.Unauthorized)]
-        [DataRow("nbf", 0L, HttpStatusCode.OK)]
-        public async Task Request_Should_Validate_Numeric_Date_Claims(string claim, object value, HttpStatusCode expected)
+        [TestMethod]
+        public async Task Request_Should_Validate_Numeric_Date_Claims()
         {
-            var algorithm = new HMACSHA256Algorithm();
-            var encoder = new JwtEncoder(algorithm, new JsonNetSerializer(), new JwtBase64UrlEncoder());
-            var token = encoder.Encode(new Dictionary<string, object> { { claim, value } }, TestData.Secret);
-            var options = new JwtAuthenticationOptions { Keys = TestData.Secrets, VerifySignature = true };
-            using var host = CreateHost(options, algorithm);
-            using var client = host.GetTestClient();
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-                JwtAuthenticationDefaults.AuthenticationScheme, token);
+            var cases = new (string Claim, object Value, HttpStatusCode Expected)[]
+            {
+                ("exp", "NaN", HttpStatusCode.Unauthorized),
+                ("exp", "Infinity", HttpStatusCode.Unauthorized),
+                ("exp", "9999999999", HttpStatusCode.Unauthorized),
+                ("exp", null, HttpStatusCode.Unauthorized),
+                ("exp", 9999999999L, HttpStatusCode.OK),
+                ("nbf", "NaN", HttpStatusCode.Unauthorized),
+                ("nbf", "Infinity", HttpStatusCode.Unauthorized),
+                ("nbf", "9999999999", HttpStatusCode.Unauthorized),
+                ("nbf", null, HttpStatusCode.Unauthorized),
+                ("nbf", 0L, HttpStatusCode.OK)
+            };
 
-            var response = await client.GetAsync("https://example.com/", _cancellationToken);
+            foreach (var (claim, value, expected) in cases)
+            {
+                var algorithm = new HMACSHA256Algorithm();
+                var encoder = new JwtEncoder(algorithm, new JsonNetSerializer(), new JwtBase64UrlEncoder());
+                var payload = new Dictionary<string, object>
+                {
+                    { claim, value }
+                };
+                var token = encoder.Encode(payload, TestData.Secret);
+                var options = new JwtAuthenticationOptions { Keys = TestData.Secrets, VerifySignature = true };
+                using var host = CreateHost(options, algorithm);
+                using var client = host.GetTestClient();
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtAuthenticationDefaults.AuthenticationScheme, token);
 
-            response.StatusCode.Should().Be(expected);
+                var response = await client.GetAsync("https://example.com/", _cancellationToken);
+
+                response.StatusCode.Should().Be(expected);
+            }
         }
 
         [TestMethod]
