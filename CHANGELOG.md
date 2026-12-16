@@ -1,5 +1,10 @@
 # Unreleased
 
+# JWT.Extensions.AspNetCore 13.0.0
+
+- **Breaking:** Direct construction of `JwtAuthenticationHandler` on .NET 8+ no longer accepts `ISystemClock`
+- Use the registered `TimeProvider` for token time validation on .NET 8+
+
 # JWT 12.1.0
 
 - Reduced allocations when encoding and decoding tokens on .NET 8+

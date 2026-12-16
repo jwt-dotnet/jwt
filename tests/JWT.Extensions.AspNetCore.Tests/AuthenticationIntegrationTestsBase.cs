@@ -17,9 +17,10 @@ namespace JWT.Extensions.AspNetCore.Tests
 
         protected static Task<AuthenticateResult> AuthenticateAsync(IHost host, string scheme, string token)
         {
+            using var scope = host.Services.CreateScope();
             var context = new DefaultHttpContext
             {
-                RequestServices = host.Services
+                RequestServices = scope.ServiceProvider
             };
             context.Request.Headers[HeaderNames.Authorization] = $"{scheme} {token}";
 
