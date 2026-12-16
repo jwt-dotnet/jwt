@@ -18,10 +18,51 @@ namespace JWT.Extensions.AspNetCore.Tests
     [TestClass]
     public class AuthenticationBuilderExtensionsIntegrationTests : AuthenticationIntegrationTestsBase
     {
-        [DataRow(false)]
-        [DataRow(true)]
+#if NET8_0_OR_GREATER
         [TestMethod]
-        public async Task AddJwt_Should_Validate_Expiration_Using_Registered_Clock(bool useGenericOverload)
+        public Task AddJwt_Should_Validate_Expiration_Using_Registered_TimeProvider() =>
+            ValidateExpirationAsync(builder =>
+            {
+                builder.Services.AddSingleton<IAlgorithmFactory, HMACSHAAlgorithmFactory>();
+                builder.AddJwt(options =>
+                {
+                    options.Keys = TestData.Secrets;
+                });
+            });
+
+        [TestMethod]
+        public Task AddJwtT_Should_Validate_Expiration_Using_Registered_TimeProvider() =>
+            ValidateExpirationAsync(builder =>
+            {
+                builder.AddJwt<HMACSHAAlgorithmFactory>(options =>
+                {
+                    options.Keys = TestData.Secrets;
+                });
+            });
+#else
+        [TestMethod]
+        public Task AddJwt_Should_Validate_Expiration_Using_Registered_Clock() =>
+            ValidateExpirationAsync(builder =>
+            {
+                builder.Services.AddSingleton<IAlgorithmFactory, HMACSHAAlgorithmFactory>();
+                builder.AddJwt(options =>
+                {
+                    options.Keys = TestData.Secrets;
+                });
+            });
+
+        [TestMethod]
+        public Task AddJwtT_Should_Validate_Expiration_Using_Registered_Clock() =>
+            ValidateExpirationAsync(builder =>
+            {
+                builder.AddJwt<HMACSHAAlgorithmFactory>(options =>
+                {
+                    options.Keys = TestData.Secrets;
+                });
+            });
+#endif
+
+        private static async Task ValidateExpirationAsync(Action<AuthenticationBuilder> configure)
         {
             var now = DateTimeOffset.FromUnixTimeSeconds(1700000000);
 #if NET8_0_OR_GREATER
@@ -37,23 +78,14 @@ namespace JWT.Extensions.AspNetCore.Tests
                                   .Encode();
 
             using var host = CreateHost(builder =>
-                {
-    #if NET8_0_OR_GREATER
-                    builder.Services.AddSingleton<TimeProvider>(clock);
-    #else
-                    builder.Services.AddSingleton<ISystemClock>(clock.Object);
-    #endif
-                    if (useGenericOverload)
-                        builder.AddJwt<HMACSHAAlgorithmFactory>(options =>
-                        {
-                            options.Keys = TestData.Secrets;
-                        });
-                    else
-                    {
-                        builder.Services.AddSingleton<IAlgorithmFactory, HMACSHAAlgorithmFactory>();
-                        builder.AddJwt(options => options.Keys = TestData.Secrets);
-                    }
-                });
+            {
+#if NET8_0_OR_GREATER
+                builder.Services.AddSingleton<TimeProvider>(clock);
+#else
+                builder.Services.AddSingleton<ISystemClock>(clock.Object);
+#endif
+                configure(builder);
+            });
 
             var valid = await AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
             valid.Succeeded.Should().BeTrue();
