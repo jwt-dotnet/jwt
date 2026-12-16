@@ -99,6 +99,36 @@ namespace JWT.Tests
               .Which.Message.Should().Be("Claim 'exp' must be a number.");
         }
 
+        [DynamicData(nameof(GetNumericTypes))]
+        [TestMethod]
+        public void TryValidate_Should_Accept_Numeric_Date_Claim_Types(object value)
+        {
+            var serializer = new Mock<IJsonSerializer>();
+            serializer.Setup(s => s.Deserialize(typeof(Dictionary<string, object>), It.IsAny<string>()))
+                      .Returns(new Dictionary<string, object> { { "nbf", value } });
+            var validator = new JwtValidator(serializer.Object, new UtcDateTimeProvider());
+
+            var valid = validator.TryValidate("{}", "signature", "signature", out var ex);
+
+            valid.Should().BeTrue();
+            ex.Should().BeNull();
+        }
+
+        private static IEnumerable<object[]> GetNumericTypes()
+        {
+            yield return new object[] { (byte)0 };
+            yield return new object[] { (sbyte)0 };
+            yield return new object[] { (short)0 };
+            yield return new object[] { (ushort)0 };
+            yield return new object[] { 0 };
+            yield return new object[] { 0U };
+            yield return new object[] { 0L };
+            yield return new object[] { 0UL };
+            yield return new object[] { 0F };
+            yield return new object[] { 0D };
+            yield return new object[] { 0M };
+        }
+
         private static IEnumerable<object[]> GetNonNumericDateClaims()
         {
             yield return new object[] { "exp", "\"NaN\"" };
