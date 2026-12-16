@@ -4,7 +4,7 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace JWT.Algorithms
 {
-    public abstract class CertificateAlgorithm<T> : IAsymmetricAlgorithm
+    public abstract class CertificateAlgorithm<T> : JwtAlgorithm, IAsymmetricAlgorithm
         where T : class
     {
         protected readonly T _publicKey;
@@ -72,5 +72,16 @@ namespace JWT.Algorithms
         protected abstract byte[] SignData(byte[] bytesToSign);
 
         protected abstract bool VerifyData(byte[] bytesToSign, byte[] signature);
+
+#if NET8_0_OR_GREATER
+        // Keys deriving from T in other assemblies can override only the array overloads that sign or verify data,
+        // so algorithms using them keep using arrays.
+        private protected bool HasBuiltInKeys =>
+            _publicKey.GetType().Assembly == typeof(T).Assembly &&
+            (_privateKey is null || _privateKey.GetType().Assembly == typeof(T).Assembly);
+
+        private protected T GetPrivateKeyForSigning() =>
+            _privateKey ?? throw new InvalidOperationException("Can't sign data without private key");
+#endif
     }
 }

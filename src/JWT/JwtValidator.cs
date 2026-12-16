@@ -17,6 +17,10 @@ using static JWT.Compatibility.String;
 using static System.String;
 #endif
 
+#if NET8_0_OR_GREATER
+using System.Security.Cryptography;
+#endif
+
 namespace JWT
 {
     /// <summary>
@@ -125,6 +129,46 @@ namespace JWT
             var decodedPayload = GetString(bytes);
             return GetValidationException(decodedPayload);
         }
+
+#if NET8_0_OR_GREATER
+        internal void Validate(string decodedPayload, IAsymmetricAlgorithm alg, ReadOnlySpan<byte> bytesToSign, ReadOnlySpan<byte> decodedSignature)
+        {
+            if (_valParams.ValidateSignature && !alg.Verify(bytesToSign, decodedSignature))
+                throw new SignatureVerificationException("The signature is invalid according to the validation procedure.");
+
+            var ex = GetValidationException(decodedPayload);
+            if (ex is not null)
+                throw ex;
+        }
+
+        internal void Validate(string decodedPayload, IJwtAlgorithm alg, byte[][] keys, ReadOnlySpan<byte> bytesToSign, ReadOnlySpan<byte> decodedSignature)
+        {
+            if (_valParams.ValidateSignature && !IsAnySignatureValid(alg, keys, bytesToSign, decodedSignature, out var signatures))
+                throw new SignatureVerificationException(Convert.ToBase64String(decodedSignature), signatures);
+
+            var ex = GetValidationException(decodedPayload);
+            if (ex is not null)
+                throw ex;
+        }
+
+        private static bool IsAnySignatureValid(IJwtAlgorithm alg, byte[][] keys, ReadOnlySpan<byte> bytesToSign, ReadOnlySpan<byte> decodedSignature, out string[] signatures)
+        {
+            signatures = null;
+            Span<byte> buffer = stackalloc byte[SpanAlgorithmExtensions.MaxStackSignatureSize];
+            for (var i = 0; i < keys.Length; i++)
+            {
+                var signature = alg.Sign(keys[i], bytesToSign, buffer);
+                if (CryptographicOperations.FixedTimeEquals(signature, decodedSignature))
+                    return true;
+
+                signatures ??= new string[keys.Length];
+                signatures[i] = Convert.ToBase64String(signature);
+            }
+
+            signatures ??= Array.Empty<string>();
+            return false;
+        }
+#endif
 
         private Exception GetValidationException(string payloadJson, string decodedCrypto, params string[] decodedSignatures)
         {
