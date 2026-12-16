@@ -116,22 +116,14 @@ namespace JWT.Extensions.AspNetCore.Tests
 
             var loggerFactory = NullLoggerFactory.Instance;
             var encoder = UrlEncoder.Default;
-#if !NET8_0_OR_GREATER
-            var clock = new SystemClock();
-#endif
 
-            var handler = new JwtAuthenticationHandler(
+            var handler = CreateAuthenticationHandler(
                 decoder,
                 new ClaimsIdentityFactory(optionsMonitor.Object),
                 new DefaultTicketFactory(),
                 optionsMonitor.Object,
                 loggerFactory,
-#if NET8_0_OR_GREATER
                 encoder);
-#else
-                encoder,
-                clock);
-#endif
 
             var scheme = new AuthenticationScheme(JwtAuthenticationDefaults.AuthenticationScheme, JwtAuthenticationDefaults.AuthenticationScheme, typeof(JwtAuthenticationHandler));
             var context = new DefaultHttpContext
@@ -148,7 +140,22 @@ namespace JWT.Extensions.AspNetCore.Tests
             await handler.InitializeAsync(scheme, context);
             return handler;
         }
-        
+
+        private static JwtAuthenticationHandler CreateAuthenticationHandler(
+            IJwtDecoder decoder,
+            IIdentityFactory identityFactory,
+            ITicketFactory ticketFactory,
+            IOptionsMonitor<JwtAuthenticationOptions> optionsMonitor,
+            ILoggerFactory loggerFactory,
+            UrlEncoder encoder)
+        {
+#if NET8_0_OR_GREATER
+            return new JwtAuthenticationHandler(decoder, identityFactory, ticketFactory, optionsMonitor, loggerFactory, encoder);
+#else
+            return new JwtAuthenticationHandler(decoder, identityFactory, ticketFactory, optionsMonitor, loggerFactory, encoder, new SystemClock());
+#endif
+        }
+
         private static IJsonSerializer CreateSerializer() =>
             new DefaultJsonSerializerFactory().Create();
     }
