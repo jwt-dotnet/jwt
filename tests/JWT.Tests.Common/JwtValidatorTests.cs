@@ -16,91 +16,85 @@ namespace JWT.Tests
     [TestClass]
     public class JwtValidatorTests
     {
+        [DynamicData(nameof(GetNonNumericDateClaims))]
         [TestMethod]
-        public void TryValidate_Should_Reject_NonNumeric_Date_Claims()
+        public void TryValidate_Should_Reject_NonNumeric_Date_Claim(string claim, string value)
         {
-            var cases = new[]
+            foreach (var serializer in GetSerializers())
             {
-                ("exp", "\"NaN\""),
-                ("exp", "\"Infinity\""),
-                ("exp", "\"9999999999\""),
-                ("exp", "null"),
-                ("exp", "true"),
-                ("exp", "[]"),
-                ("exp", "{}"),
-                ("nbf", "\"NaN\""),
-                ("nbf", "\"Infinity\""),
-                ("nbf", "\"9999999999\""),
-                ("nbf", "null"),
-                ("nbf", "true"),
-                ("nbf", "[]"),
-                ("nbf", "{}")
-            };
-
-            foreach (var (claim, value) in cases)
-            {
-                foreach (var serializer in GetSerializers())
-                {
-                    var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
-                    var payload = $"{{\"{claim}\":{value}}}";
-                    var valid = validator.TryValidate(payload, "signature", "signature", out var ex);
-
-                    valid.Should().BeFalse();
-                    ex.Should().BeOfType<SignatureVerificationException>()
-                      .Which.Message.Should().Be($"Claim '{claim}' must be a number.");
-                }
-            }
-        }
-
-        [TestMethod]
-        public void TryValidate_Should_Accept_Numeric_Date_Claims()
-        {
-            var cases = new[]
-            {
-                ("exp", "9999999999"),
-                ("exp", "9999999999.5"),
-                ("nbf", "0"),
-                ("nbf", "0.5")
-            };
-
-            foreach (var (claim, value) in cases)
-            {
-                foreach (var serializer in GetSerializers())
-                {
-                    var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
-                    var valid = validator.TryValidate($"{{\"{claim}\":{value}}}", "signature", "signature", out var ex);
-
-                    valid.Should().BeTrue();
-                    ex.Should().BeNull();
-                }
-            }
-        }
-
-        [TestMethod]
-        public void TryValidate_Should_Reject_NonFinite_Date_Claims()
-        {
-            var cases = new[]
-            {
-                ("exp", Double.NaN),
-                ("exp", Double.PositiveInfinity),
-                ("exp", Double.NegativeInfinity),
-                ("nbf", Double.NaN),
-                ("nbf", Double.PositiveInfinity),
-                ("nbf", Double.NegativeInfinity)
-            };
-
-            foreach (var (claim, value) in cases)
-            {
-                var serializer = new Mock<IJsonSerializer>();
-                serializer.Setup(s => s.Deserialize(typeof(Dictionary<string, object>), It.IsAny<string>()))
-                          .Returns(new Dictionary<string, object> { { claim, value } });
-                var validator = new JwtValidator(serializer.Object, new UtcDateTimeProvider());
-
-                var valid = validator.TryValidate("{}", "signature", "signature", out var ex);
+                var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
+                var payload = $"{{\"{claim}\":{value}}}";
+                var valid = validator.TryValidate(payload, "signature", "signature", out var ex);
 
                 valid.Should().BeFalse();
-                ex.Should().BeOfType<SignatureVerificationException>();
+                ex.Should().BeOfType<SignatureVerificationException>()
+                  .Which.Message.Should().Be($"Claim '{claim}' must be a number.");
             }
+        }
+
+        [DynamicData(nameof(GetNumericDateClaims))]
+        [TestMethod]
+        public void TryValidate_Should_Accept_Numeric_Date_Claim(string claim, string value)
+        {
+            foreach (var serializer in GetSerializers())
+            {
+                var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
+                var valid = validator.TryValidate($"{{\"{claim}\":{value}}}", "signature", "signature", out var ex);
+
+                valid.Should().BeTrue();
+                ex.Should().BeNull();
+            }
+        }
+
+        [DynamicData(nameof(GetNonFiniteDateClaims))]
+        [TestMethod]
+        public void TryValidate_Should_Reject_NonFinite_Date_Claim(string claim, double value)
+        {
+            var serializer = new Mock<IJsonSerializer>();
+            serializer.Setup(s => s.Deserialize(typeof(Dictionary<string, object>), It.IsAny<string>()))
+                      .Returns(new Dictionary<string, object> { { claim, value } });
+            var validator = new JwtValidator(serializer.Object, new UtcDateTimeProvider());
+
+            var valid = validator.TryValidate("{}", "signature", "signature", out var ex);
+
+            valid.Should().BeFalse();
+            ex.Should().BeOfType<SignatureVerificationException>();
+        }
+
+        private static IEnumerable<object[]> GetNonNumericDateClaims()
+        {
+            yield return new object[] { "exp", "\"NaN\"" };
+            yield return new object[] { "exp", "\"Infinity\"" };
+            yield return new object[] { "exp", "\"9999999999\"" };
+            yield return new object[] { "exp", "null" };
+            yield return new object[] { "exp", "true" };
+            yield return new object[] { "exp", "[]" };
+            yield return new object[] { "exp", "{}" };
+            yield return new object[] { "nbf", "\"NaN\"" };
+            yield return new object[] { "nbf", "\"Infinity\"" };
+            yield return new object[] { "nbf", "\"9999999999\"" };
+            yield return new object[] { "nbf", "null" };
+            yield return new object[] { "nbf", "true" };
+            yield return new object[] { "nbf", "[]" };
+            yield return new object[] { "nbf", "{}" };
+        }
+
+        private static IEnumerable<object[]> GetNumericDateClaims()
+        {
+            yield return new object[] { "exp", "9999999999" };
+            yield return new object[] { "exp", "9999999999.5" };
+            yield return new object[] { "nbf", "0" };
+            yield return new object[] { "nbf", "0.5" };
+        }
+
+        private static IEnumerable<object[]> GetNonFiniteDateClaims()
+        {
+            yield return new object[] { "exp", Double.NaN };
+            yield return new object[] { "exp", Double.PositiveInfinity };
+            yield return new object[] { "exp", Double.NegativeInfinity };
+            yield return new object[] { "nbf", Double.NaN };
+            yield return new object[] { "nbf", Double.PositiveInfinity };
+            yield return new object[] { "nbf", Double.NegativeInfinity };
         }
 
         private static IEnumerable<IJsonSerializer> GetSerializers()
