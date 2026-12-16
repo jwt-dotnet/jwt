@@ -77,13 +77,13 @@ namespace JWT.Extensions.AspNetCore.Tests
 
             // Act
             using var host = CreateHost(builder =>
-                builder.Services
-                       .AddSingleton(provider)
-                       .AddJwt());
+            {
+                builder.Services.AddSingleton(provider);
+                builder.AddJwt();
+            });
 
-            // Arrange
-            var provider = host.Services.GetRequiredService<IDateTimeProvider>();
-            provider.Should().BeSameAs(provider);
+            // Assert
+            host.Services.GetRequiredService<IDateTimeProvider>().Should().BeSameAs(provider);
         }
 
         [TestMethod]
@@ -94,13 +94,13 @@ namespace JWT.Extensions.AspNetCore.Tests
 
             // Act
             using var host = CreateHost(builder =>
-                builder.Services
-                       .AddSingleton(provider)
-                       .AddJwt<HMACSHAAlgorithmFactory>());
+            {
+                builder.Services.AddSingleton(provider);
+                builder.AddJwt<HMACSHAAlgorithmFactory>();
+            });
 
-            // Arrange
-            var provider = host.Services.GetRequiredService<IDateTimeProvider>();
-            provider.Should().BeSameAs(provider);
+            // Assert
+            host.Services.GetRequiredService<IDateTimeProvider>().Should().BeSameAs(provider);
         }
 
 #if NET8_0_OR_GREATER
@@ -129,8 +129,10 @@ namespace JWT.Extensions.AspNetCore.Tests
                                   .Encode();
 
             using var host = CreateHost(static builder =>
+            {
                 builder.Services.AddJwtEncoder<HMACSHA256Algorithm>();
-                builder.AddJwt<HMACSHAAlgorithmFactory>(static options => options.Keys = TestData.Secrets));
+                builder.AddJwt<HMACSHAAlgorithmFactory>(static options => options.Keys = TestData.Secrets);
+            });
 
             // Act
             var result = await AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
