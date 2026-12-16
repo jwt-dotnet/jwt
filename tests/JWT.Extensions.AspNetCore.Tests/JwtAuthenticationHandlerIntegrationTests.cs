@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -8,6 +9,7 @@ using System.Threading.Tasks;
 using AutoFixture;
 using FluentAssertions;
 using JWT.Algorithms;
+using JWT.Serializers;
 using JWT.Tests.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -104,6 +106,33 @@ namespace JWT.Extensions.AspNetCore.Tests
             response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
+        [DataTestMethod]
+        [DataRow("exp", "NaN", HttpStatusCode.Unauthorized)]
+        [DataRow("exp", "Infinity", HttpStatusCode.Unauthorized)]
+        [DataRow("exp", "9999999999", HttpStatusCode.Unauthorized)]
+        [DataRow("exp", null, HttpStatusCode.Unauthorized)]
+        [DataRow("exp", 9999999999L, HttpStatusCode.OK)]
+        [DataRow("nbf", "NaN", HttpStatusCode.Unauthorized)]
+        [DataRow("nbf", "Infinity", HttpStatusCode.Unauthorized)]
+        [DataRow("nbf", "9999999999", HttpStatusCode.Unauthorized)]
+        [DataRow("nbf", null, HttpStatusCode.Unauthorized)]
+        [DataRow("nbf", 0L, HttpStatusCode.OK)]
+        public async Task Request_Should_Validate_Numeric_Date_Claims(string claim, object value, HttpStatusCode expected)
+        {
+            var algorithm = new HMACSHA256Algorithm();
+            var encoder = new JwtEncoder(algorithm, new JsonNetSerializer(), new JwtBase64UrlEncoder());
+            var token = encoder.Encode(new Dictionary<string, object> { { claim, value } }, TestData.Secret);
+            var options = new JwtAuthenticationOptions { Keys = TestData.Secrets, VerifySignature = true };
+            using var host = CreateHost(options, algorithm);
+            using var client = host.GetTestClient();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+                JwtAuthenticationDefaults.AuthenticationScheme, token);
+
+            var response = await client.GetAsync("https://example.com/", _cancellationToken);
+
+            response.StatusCode.Should().Be(expected);
+        }
+
         [TestMethod]
         public async Task Request_Should_Return_Unauthorized_When_AuthenticationScheme_Is_Invalid()
         {
@@ -119,7 +148,7 @@ namespace JWT.Extensions.AspNetCore.Tests
             response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
-        private static IHost CreateHost(JwtAuthenticationOptions configureOptions)
+        private static IHost CreateHost(JwtAuthenticationOptions configureOptions, IJwtAlgorithm algorithm = null)
         {
             return new HostBuilder()
                 .ConfigureWebHost(webHost => webHost
@@ -159,7 +188,7 @@ namespace JWT.Extensions.AspNetCore.Tests
                                 options.Keys = configureOptions.Keys;
                                 options.VerifySignature = configureOptions.VerifySignature;
                             });
-                            services.AddSingleton<IAlgorithmFactory>(new DelegateAlgorithmFactory(TestData.RS256Algorithm));
+                            services.AddSingleton<IAlgorithmFactory>(new DelegateAlgorithmFactory(algorithm ?? TestData.RS256Algorithm));
                         }))
                 .Start();
         }
