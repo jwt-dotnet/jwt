@@ -16,7 +16,20 @@ namespace JWT.Tests
     [TestClass]
     public class JwtValidatorTests
     {
-        [DynamicData(nameof(GetNonNumericDateClaims))]
+        [DataRow("exp", "\"NaN\"")]
+        [DataRow("exp", "\"Infinity\"")]
+        [DataRow("exp", "\"9999999999\"")]
+        [DataRow("exp", "null")]
+        [DataRow("exp", "true")]
+        [DataRow("exp", "[]")]
+        [DataRow("exp", "{}")]
+        [DataRow("nbf", "\"NaN\"")]
+        [DataRow("nbf", "\"Infinity\"")]
+        [DataRow("nbf", "\"9999999999\"")]
+        [DataRow("nbf", "null")]
+        [DataRow("nbf", "true")]
+        [DataRow("nbf", "[]")]
+        [DataRow("nbf", "{}")]
         [TestMethod]
         public void TryValidate_Should_Reject_NonNumeric_Date_Claim_With_JsonNetSerializer(string claim, string value)
         {
@@ -28,7 +41,20 @@ namespace JWT.Tests
         }
 
 #if NET462_OR_GREATER || NET6_0_OR_GREATER || NETSTANDARD2_0_OR_GREATER
-        [DynamicData(nameof(GetNonNumericDateClaims))]
+        [DataRow("exp", "\"NaN\"")]
+        [DataRow("exp", "\"Infinity\"")]
+        [DataRow("exp", "\"9999999999\"")]
+        [DataRow("exp", "null")]
+        [DataRow("exp", "true")]
+        [DataRow("exp", "[]")]
+        [DataRow("exp", "{}")]
+        [DataRow("nbf", "\"NaN\"")]
+        [DataRow("nbf", "\"Infinity\"")]
+        [DataRow("nbf", "\"9999999999\"")]
+        [DataRow("nbf", "null")]
+        [DataRow("nbf", "true")]
+        [DataRow("nbf", "[]")]
+        [DataRow("nbf", "{}")]
         [TestMethod]
         public void TryValidate_Should_Reject_NonNumeric_Date_Claim_With_SystemTextSerializer(string claim, string value)
         {
@@ -40,7 +66,10 @@ namespace JWT.Tests
         }
 #endif
 
-        [DynamicData(nameof(GetNumericDateClaims))]
+        [DataRow("exp", "9999999999")]
+        [DataRow("exp", "9999999999.5")]
+        [DataRow("nbf", "0")]
+        [DataRow("nbf", "0.5")]
         [TestMethod]
         public void TryValidate_Should_Accept_Numeric_Date_Claim_With_JsonNetSerializer(string claim, string value)
         {
@@ -52,7 +81,10 @@ namespace JWT.Tests
         }
 
 #if NET462_OR_GREATER || NET6_0_OR_GREATER || NETSTANDARD2_0_OR_GREATER
-        [DynamicData(nameof(GetNumericDateClaims))]
+        [DataRow("exp", "9999999999")]
+        [DataRow("exp", "9999999999.5")]
+        [DataRow("nbf", "0")]
+        [DataRow("nbf", "0.5")]
         [TestMethod]
         public void TryValidate_Should_Accept_Numeric_Date_Claim_With_SystemTextSerializer(string claim, string value)
         {
@@ -93,7 +125,12 @@ namespace JWT.Tests
             ex.Should().BeNull();
         }
 
-        [DynamicData(nameof(GetNonFiniteDateClaims))]
+        [DataRow("exp", Double.NaN)]
+        [DataRow("exp", Double.PositiveInfinity)]
+        [DataRow("exp", Double.NegativeInfinity)]
+        [DataRow("nbf", Double.NaN)]
+        [DataRow("nbf", Double.PositiveInfinity)]
+        [DataRow("nbf", Double.NegativeInfinity)]
         [TestMethod]
         public void TryValidate_Should_Reject_NonFinite_Date_Claim(string claim, double value)
         {
@@ -129,7 +166,17 @@ namespace JWT.Tests
               .Which.Message.Should().Be("Claim 'exp' must be a number.");
         }
 
-        [DynamicData(nameof(GetNumericTypes))]
+        [DataRow((byte)0)]
+        [DataRow((sbyte)0)]
+        [DataRow((short)0)]
+        [DataRow((ushort)0)]
+        [DataRow(0)]
+        [DataRow(0U)]
+        [DataRow(0L)]
+        [DataRow(0UL)]
+        [DataRow(0F)]
+        [DataRow(0D)]
+        [DataRow(0M)]
         [TestMethod]
         public void TryValidate_Should_Accept_Numeric_Date_Claim_Types(object value)
         {
@@ -145,57 +192,6 @@ namespace JWT.Tests
             // Assert
             valid.Should().BeTrue();
             ex.Should().BeNull();
-        }
-
-        private static IEnumerable<object[]> GetNumericTypes()
-        {
-            yield return new object[] { (byte)0 };
-            yield return new object[] { (sbyte)0 };
-            yield return new object[] { (short)0 };
-            yield return new object[] { (ushort)0 };
-            yield return new object[] { 0 };
-            yield return new object[] { 0U };
-            yield return new object[] { 0L };
-            yield return new object[] { 0UL };
-            yield return new object[] { 0F };
-            yield return new object[] { 0D };
-            yield return new object[] { 0M };
-        }
-
-        private static IEnumerable<object[]> GetNonNumericDateClaims()
-        {
-            yield return new object[] { "exp", "\"NaN\"" };
-            yield return new object[] { "exp", "\"Infinity\"" };
-            yield return new object[] { "exp", "\"9999999999\"" };
-            yield return new object[] { "exp", "null" };
-            yield return new object[] { "exp", "true" };
-            yield return new object[] { "exp", "[]" };
-            yield return new object[] { "exp", "{}" };
-            yield return new object[] { "nbf", "\"NaN\"" };
-            yield return new object[] { "nbf", "\"Infinity\"" };
-            yield return new object[] { "nbf", "\"9999999999\"" };
-            yield return new object[] { "nbf", "null" };
-            yield return new object[] { "nbf", "true" };
-            yield return new object[] { "nbf", "[]" };
-            yield return new object[] { "nbf", "{}" };
-        }
-
-        private static IEnumerable<object[]> GetNumericDateClaims()
-        {
-            yield return new object[] { "exp", "9999999999" };
-            yield return new object[] { "exp", "9999999999.5" };
-            yield return new object[] { "nbf", "0" };
-            yield return new object[] { "nbf", "0.5" };
-        }
-
-        private static IEnumerable<object[]> GetNonFiniteDateClaims()
-        {
-            yield return new object[] { "exp", Double.NaN };
-            yield return new object[] { "exp", Double.PositiveInfinity };
-            yield return new object[] { "exp", Double.NegativeInfinity };
-            yield return new object[] { "nbf", Double.NaN };
-            yield return new object[] { "nbf", Double.PositiveInfinity };
-            yield return new object[] { "nbf", Double.NegativeInfinity };
         }
 
         [TestMethod]
