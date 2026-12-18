@@ -4,8 +4,6 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove($(MSBuildThisFile), '$(MSBuildThisFileDirectory)..\'))" />
 
   <PropertyGroup>
-    <FluentAssertionsSkill>false</FluentAssertionsSkill>
-
     <IsCommonProject>false</IsCommonProject>
     <IsCommonProject Condition="$(MSBuildProjectFile.Contains('JWT.Tests.Common'))">true</IsCommonProject>
 
