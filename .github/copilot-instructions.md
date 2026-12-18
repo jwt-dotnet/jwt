@@ -5,6 +5,7 @@
 - Put each entry in an object or collection initializer on its own line.
 - Keep simple statements on one line when they fit.
 - Mark all lambdas `static` whenever feasible
+- Use `is null` and `is not null` instead of `== null` and `!= null`
 
 ## Testing
 
