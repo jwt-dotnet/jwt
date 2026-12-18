@@ -1,6 +1,13 @@
 # Copilot instructions
 
-- Use `[TestMethod]` for MSTest tests; do not use `[DataTestMethod]`.
-- For multiple cases, use `[DynamicData]` with an `IEnumerable<object[]>` data source. Do not pass `DynamicDataSourceType`; let it be inferred.
-- Put each entry in a collection initializer on its own line.
+## Production code
+
+- Put each entry in an object or collection initializer on its own line.
 - Keep simple statements on one line when they fit.
+- Mark all lambdas `static` whenever feasible
+
+## Testing
+
+- This repo uses MSTest
+- Decorate test methods with `[TestMethod]`, no `[DataTestMethod]`. Place the attribute on the bottom of the list.
+- For multiple cases, use `[DataRow]` whenever feasible, e.g. when the arguments are primitives. Otherwise, use `[DynamicData]`. However, do not pass `DynamicDataSourceType`, let it be inferred by the framework
