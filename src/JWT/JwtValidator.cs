@@ -202,14 +202,10 @@ namespace JWT
             Exception exception = null;
 
             if (_valParams.ValidateExpirationTime)
-            {
                 exception = ValidateExpClaim(payloadData, secondsSinceEpoch);
-            }
 
             if (_valParams.ValidateIssuedTime)
-            {
                 exception ??= ValidateNbfClaim(payloadData, secondsSinceEpoch);
-            }
 
             return exception;
         }
@@ -249,18 +245,8 @@ namespace JWT
             if (!payloadData.TryGetValue("exp", out var expObj))
                 return null;
 
-            if (expObj is null)
+            if (!TryGetNumericDate(expObj, out var expValue))
                 return new SignatureVerificationException("Claim 'exp' must be a number.");
-
-            double expValue;
-            try
-            {
-                expValue = Convert.ToDouble(expObj);
-            }
-            catch
-            {
-                return new SignatureVerificationException("Claim 'exp' must be a number.");
-            }
 
             if (secondsSinceEpoch - _valParams.TimeMargin >= expValue)
             {
@@ -284,18 +270,8 @@ namespace JWT
             if (!payloadData.TryGetValue("nbf", out var nbfObj))
                 return null;
 
-            if (nbfObj is null)
+            if (!TryGetNumericDate(nbfObj, out var nbfValue))
                 return new SignatureVerificationException("Claim 'nbf' must be a number.");
-
-            double nbfValue;
-            try
-            {
-                nbfValue = Convert.ToDouble(nbfObj);
-            }
-            catch
-            {
-                return new SignatureVerificationException("Claim 'nbf' must be a number.");
-            }
 
             if (secondsSinceEpoch + _valParams.TimeMargin < nbfValue)
             {
@@ -308,5 +284,22 @@ namespace JWT
 
             return null;
         }
+
+        private static bool TryGetNumericDate(object value, out double result)
+        {
+            if (IsNumber(value))
+            {
+                result = Convert.ToDouble(value);
+                return !Double.IsNaN(result) && !Double.IsInfinity(result);
+            }
+            else
+            {
+                result = 0;
+                return false;
+            }
+        }
+
+        private static bool IsNumber(object value) =>
+            value is byte || value is sbyte || value is short || value is ushort || value is int || value is uint || value is long || value is ulong || value is float || value is double || value is decimal
     }
 }
