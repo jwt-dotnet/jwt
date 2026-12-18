@@ -202,14 +202,10 @@ namespace JWT
             Exception exception = null;
 
             if (_valParams.ValidateExpirationTime)
-            {
                 exception = ValidateExpClaim(payloadData, secondsSinceEpoch);
-            }
 
             if (_valParams.ValidateIssuedTime)
-            {
                 exception ??= ValidateNbfClaim(payloadData, secondsSinceEpoch);
-            }
 
             return exception;
         }
@@ -291,16 +287,19 @@ namespace JWT
 
         private static bool TryGetNumericDate(object value, out double result)
         {
-            if (value is byte || value is sbyte || value is short || value is ushort ||
-                value is int || value is uint || value is long || value is ulong ||
-                value is float || value is double || value is decimal)
+            if (IsNumber(value))
             {
                 result = Convert.ToDouble(value);
                 return !Double.IsNaN(result) && !Double.IsInfinity(result);
             }
-
-            result = 0;
-            return false;
+            else
+            {
+                result = 0;
+                return false;
+            }
         }
+
+        private static bool IsNumber(object value) =>
+            value is byte || value is sbyte || value is short || value is ushort || value is int || value is uint || value is long || value is ulong || value is float || value is double || value is decimal
     }
 }
