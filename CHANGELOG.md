@@ -1,5 +1,9 @@
 # Unreleased
 
+# JWT 12.2.0
+
+- Reject non-numeric and non-finite `exp` and `nbf` claims during validation
+
 # JWT 12.1.0
 
 - Reduced allocations when encoding and decoding tokens on .NET 8+
