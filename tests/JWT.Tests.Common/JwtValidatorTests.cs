@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Security.Cryptography;
 using FluentAssertions;
 using JWT.Algorithms;
 using JWT.Exceptions;
@@ -6,6 +9,7 @@ using JWT.Serializers;
 using JWT.Tests.Models;
 using JWT.Tests.Stubs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 
 using static JWT.Internal.EncodingHelper;
 
@@ -14,6 +18,191 @@ namespace JWT.Tests
     [TestClass]
     public class JwtValidatorTests
     {
+        [DataRow("exp", "\"NaN\"")]
+        [DataRow("exp", "\"Infinity\"")]
+        [DataRow("exp", "\"9999999999\"")]
+        [DataRow("exp", "null")]
+        [DataRow("exp", "true")]
+        [DataRow("exp", "[]")]
+        [DataRow("exp", "{}")]
+        [DataRow("nbf", "\"NaN\"")]
+        [DataRow("nbf", "\"Infinity\"")]
+        [DataRow("nbf", "\"9999999999\"")]
+        [DataRow("nbf", "null")]
+        [DataRow("nbf", "true")]
+        [DataRow("nbf", "[]")]
+        [DataRow("nbf", "{}")]
+        [TestMethod]
+        public void TryValidate_Should_Reject_NonNumeric_Date_Claim_With_JsonNetSerializer(string claim, string value)
+        {
+            // Arrange
+            var serializer = new JsonNetSerializer();
+            var payload = $$"""{"{{claim}}":{{value}}}""";
+
+            // Act & Assert
+            AssertRejectsNonNumericDateClaim(serializer, claim, payload);
+        }
+
+#if NET462_OR_GREATER || NET6_0_OR_GREATER || NETSTANDARD2_0_OR_GREATER
+        [DataRow("exp", "\"NaN\"")]
+        [DataRow("exp", "\"Infinity\"")]
+        [DataRow("exp", "\"9999999999\"")]
+        [DataRow("exp", "null")]
+        [DataRow("exp", "true")]
+        [DataRow("exp", "[]")]
+        [DataRow("exp", "{}")]
+        [DataRow("nbf", "\"NaN\"")]
+        [DataRow("nbf", "\"Infinity\"")]
+        [DataRow("nbf", "\"9999999999\"")]
+        [DataRow("nbf", "null")]
+        [DataRow("nbf", "true")]
+        [DataRow("nbf", "[]")]
+        [DataRow("nbf", "{}")]
+        [TestMethod]
+        public void TryValidate_Should_Reject_NonNumeric_Date_Claim_With_SystemTextSerializer(string claim, string value)
+        {
+            // Arrange
+            var serializer = new SystemTextSerializer();
+            var payload = $$"""{"{{claim}}":{{value}}}""";
+
+            // Act & Assert
+            AssertRejectsNonNumericDateClaim(serializer, claim, payload);
+        }
+#endif
+
+        [DataRow("exp", 9999999999D)]
+        [DataRow("exp", 9999999999.5D)]
+        [DataRow("nbf", 0D)]
+        [DataRow("nbf", 0.5D)]
+        [TestMethod]
+        public void TryValidate_Should_Accept_Numeric_Date_Claim_With_JsonNetSerializer(string claim, double value)
+        {
+            // Arrange
+            var serializer = new JsonNetSerializer();
+            var payload = $$"""{"{{claim}}":{{value.ToString(CultureInfo.InvariantCulture)}}}""";
+
+            // Act & Assert
+            AssertAcceptsNumericDateClaim(serializer, payload);
+        }
+
+#if NET462_OR_GREATER || NET6_0_OR_GREATER || NETSTANDARD2_0_OR_GREATER
+        [DataRow("exp", 9999999999D)]
+        [DataRow("exp", 9999999999.5D)]
+        [DataRow("nbf", 0D)]
+        [DataRow("nbf", 0.5D)]
+        [TestMethod]
+        public void TryValidate_Should_Accept_Numeric_Date_Claim_With_SystemTextSerializer(string claim, double value)
+        {
+            // Arrange
+            var serializer = new SystemTextSerializer();
+            var payload = $$"""{"{{claim}}":{{value.ToString(CultureInfo.InvariantCulture)}}}""";
+
+            // Act & Assert
+            AssertAcceptsNumericDateClaim(serializer, payload);
+        }
+#endif
+
+        private static void AssertRejectsNonNumericDateClaim(IJsonSerializer serializer, string claim, string payload)
+        {
+            // Arrange
+            var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
+
+            // Act
+            var valid = validator.TryValidate(payload, "signature", "signature", out var ex);
+
+            // Assert
+            valid.Should().BeFalse();
+            ex.Should().BeOfType<SignatureVerificationException>()
+              .Which.Message.Should().Be($"Claim '{claim}' must be a number.");
+        }
+
+        private static void AssertAcceptsNumericDateClaim(IJsonSerializer serializer, string payload)
+        {
+            // Arrange
+            var validator = new JwtValidator(serializer, new UtcDateTimeProvider());
+
+            // Act
+            var valid = validator.TryValidate(payload, "signature", "signature", out var ex);
+
+            // Assert
+            valid.Should().BeTrue();
+            ex.Should().BeNull();
+        }
+
+        [DataRow("exp", Double.NaN)]
+        [DataRow("exp", Double.PositiveInfinity)]
+        [DataRow("exp", Double.NegativeInfinity)]
+        [DataRow("nbf", Double.NaN)]
+        [DataRow("nbf", Double.PositiveInfinity)]
+        [DataRow("nbf", Double.NegativeInfinity)]
+        [TestMethod]
+        public void TryValidate_Should_Reject_NonFinite_Date_Claim(string claim, double value)
+        {
+            // Arrange
+            var serializer = new Mock<IJsonSerializer>();
+            serializer.Setup(s => s.Deserialize(typeof(Dictionary<string, object>), It.IsAny<string>()))
+                      .Returns(new Dictionary<string, object> { { claim, value } });
+            var validator = new JwtValidator(serializer.Object, new UtcDateTimeProvider());
+
+            // Act
+            var valid = validator.TryValidate("{}", "signature", "signature", out var ex);
+
+            // Assert
+            valid.Should().BeFalse();
+            ex.Should().BeOfType<SignatureVerificationException>();
+        }
+
+        [TestMethod]
+        public void TryValidate_Should_Reject_Enum_Date_Claim()
+        {
+            // Arrange
+            var serializer = new Mock<IJsonSerializer>();
+            serializer.Setup(s => s.Deserialize(typeof(Dictionary<string, object>), It.IsAny<string>()))
+                      .Returns(new Dictionary<string, object> { { "exp", DayOfWeek.Monday } });
+            var validator = new JwtValidator(serializer.Object, new UtcDateTimeProvider());
+
+            // Act
+            var valid = validator.TryValidate("{}", "signature", "signature", out var ex);
+
+            // Assert
+            valid.Should().BeFalse();
+            ex.Should().BeOfType<SignatureVerificationException>()
+              .Which.Message.Should().Be("Claim 'exp' must be a number.");
+        }
+
+        [DataRow((byte)0)]
+        [DataRow((sbyte)0)]
+        [DataRow((short)0)]
+        [DataRow((ushort)0)]
+        [DataRow(0)]
+        [DataRow(0U)]
+        [DataRow(0L)]
+        [DataRow(0UL)]
+        [DataRow(0F)]
+        [DataRow(0D)]
+        [DynamicData(nameof(GetDecimalNumericType))]
+        [TestMethod]
+        public void TryValidate_Should_Accept_Numeric_Date_Claim_Types(object value)
+        {
+            // Arrange
+            var serializer = new Mock<IJsonSerializer>();
+            serializer.Setup(s => s.Deserialize(typeof(Dictionary<string, object>), It.IsAny<string>()))
+                      .Returns(new Dictionary<string, object> { { "nbf", value } });
+            var validator = new JwtValidator(serializer.Object, new UtcDateTimeProvider());
+
+            // Act
+            var valid = validator.TryValidate("{}", "signature", "signature", out var ex);
+
+            // Assert
+            valid.Should().BeTrue();
+            ex.Should().BeNull();
+        }
+
+        private static IEnumerable<object[]> GetDecimalNumericType()
+        {
+            yield return new object[] { 0M };
+        }
+
         [TestMethod]
         public void Ctor_Should_Throw_Exception_When_Serializer_Is_Null()
         {
@@ -480,7 +669,7 @@ namespace JWT.Tests
 
             public override string Name => _algorithm.Name;
 
-            public override System.Security.Cryptography.HashAlgorithmName HashAlgorithmName => _algorithm.HashAlgorithmName;
+            public override HashAlgorithmName HashAlgorithmName => _algorithm.HashAlgorithmName;
 
             internal override bool TrySign(ReadOnlySpan<byte> key, ReadOnlySpan<byte> bytesToSign, Span<byte> destination, out int bytesWritten)
             {
@@ -488,10 +677,10 @@ namespace JWT.Tests
                 return _algorithm.TrySign(key, bytesToSign, destination, out bytesWritten);
             }
 
-            protected override System.Security.Cryptography.HMAC CreateAlgorithm(byte[] key)
+            protected override HMAC CreateAlgorithm(byte[] key)
             {
                 this.SignCount++;
-                return new System.Security.Cryptography.HMACSHA256(key);
+                return new HMACSHA256(key);
             }
         }
 #endif
