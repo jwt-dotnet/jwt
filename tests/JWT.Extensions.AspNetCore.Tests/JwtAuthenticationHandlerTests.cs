@@ -117,7 +117,13 @@ namespace JWT.Extensions.AspNetCore.Tests
 
             var loggerFactory = NullLoggerFactory.Instance;
             var encoder = UrlEncoder.Default;
-            var handler = CreateAuthenticationHandler(decoder, optionsMonitor.Object, loggerFactory, encoder);
+            var handler = CreateAuthenticationHandler(
+                decoder,
+                new ClaimsIdentityFactory(optionsMonitor.Object),
+                new DefaultTicketFactory(),
+                optionsMonitor.Object,
+                loggerFactory,
+                encoder);
 
             var scheme = new AuthenticationScheme(JwtAuthenticationDefaults.AuthenticationScheme, JwtAuthenticationDefaults.AuthenticationScheme, typeof(JwtAuthenticationHandler));
             var context = new DefaultHttpContext
@@ -137,30 +143,19 @@ namespace JWT.Extensions.AspNetCore.Tests
 
         private static JwtAuthenticationHandler CreateAuthenticationHandler(
             IJwtDecoder decoder,
+            IIdentityFactory identityFactory,
+            ITicketFactory ticketFactory,
             IOptionsMonitor<JwtAuthenticationOptions> optionsMonitor,
             ILoggerFactory loggerFactory,
             UrlEncoder encoder)
         {
 #if NET8_0_OR_GREATER
-            return new JwtAuthenticationHandler(
-                decoder,
-                new ClaimsIdentityFactory(optionsMonitor),
-                new DefaultTicketFactory(),
-                optionsMonitor,
-                loggerFactory,
-                encoder);
+            return new JwtAuthenticationHandler(decoder, identityFactory, ticketFactory, optionsMonitor, loggerFactory, encoder);
 #else
-            return new JwtAuthenticationHandler(
-                decoder,
-                new ClaimsIdentityFactory(optionsMonitor),
-                new DefaultTicketFactory(),
-                optionsMonitor,
-                loggerFactory,
-                encoder,
-                new SystemClock());
+            return new JwtAuthenticationHandler(decoder, identityFactory, ticketFactory, optionsMonitor, loggerFactory, encoder, new SystemClock());
 #endif
         }
-        
+
         private static IJsonSerializer CreateSerializer() =>
             new DefaultJsonSerializerFactory().Create();
     }
