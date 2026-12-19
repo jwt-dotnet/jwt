@@ -1,6 +1,6 @@
 name: Release
 
-# After each successful Main build on main, if a package's version isn't on nuget.org yet, waits for approval in the nuget environment.
+# After each successful Main build on main, if a package's version isn't on nuget.org yet, waits for approval in the NuGet environment.
 # Approving the run pushes the new packages, tags the commit yyyyMMdd.N and creates a GitHub release with generated notes.
 # Only the newest build waits: each run with new versions cancels older runs still waiting for approval.
 
