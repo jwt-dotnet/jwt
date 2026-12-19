@@ -26,8 +26,10 @@ namespace JWT.Extensions.AspNetCore.Tests
         public async Task HandleAuthenticateAsync_Should_Return_Success_When_Token_Is_Valid()
         {
             // Arrange
-            const string header = $"{JwtAuthenticationDefaults.AuthenticationScheme} {TestData.TokenByAsymmetricAlgorithm}";
-            var handler = await CreateHandler(header);
+            const string scheme= JwtAuthenticationDefaults.AuthenticationScheme;
+            const string header = TestData.TokenByAsymmetricAlgorithm;
+            
+            var handler = await CreateHandler($"{scheme} {header}");
 
             // Act
             var result = await handler.AuthenticateAsync();
@@ -45,8 +47,10 @@ namespace JWT.Extensions.AspNetCore.Tests
         public async Task HandleAuthenticateAsync_Should_Return_None_When_Token_Is_Empty()
         {
             // Arrange
-            const string header = $"{JwtAuthenticationDefaults.AuthenticationScheme} ";
-            var handler = await CreateHandler(header);
+            const string scheme = JwtAuthenticationDefaults.AuthenticationScheme;
+            const string header = " ";
+            
+            var handler = await CreateHandler($"{scheme} {header}");
 
             // Act
             var result = await handler.AuthenticateAsync();
@@ -64,8 +68,10 @@ namespace JWT.Extensions.AspNetCore.Tests
         public async Task HandleAuthenticateAsync_Should_Return_Fail_When_Token_Is_Invalid()
         {
             // Arrange
-            const string header = $"{JwtAuthenticationDefaults.AuthenticationScheme} {TestData.TokenWithIncorrectSignature}";
-            var handler = await CreateHandler(header);
+            const string scheme = JwtAuthenticationDefaults.AuthenticationScheme;
+            const string header = TestData.TokenWithIncorrectSignature;
+            
+            var handler = await CreateHandler($"{scheme} {header}");
 
             // Act
             var result = await handler.AuthenticateAsync();
@@ -83,8 +89,10 @@ namespace JWT.Extensions.AspNetCore.Tests
         public async Task HandleAuthenticateAsync_Should_Return_None_When_AuthenticationScheme_Is_Invalid()
         {
             // Arrange
-            var header = $"{_fixture.Create<string>()} {_fixture.Create<string>()}";
-            var handler = await CreateHandler(header);
+            var schema = _fixture.Create<string>();
+            var header = _fixture.Create<string>();
+
+            var handler = await CreateHandler($"{scheme} {header}");
 
             // Act
             var result = await handler.AuthenticateAsync();
