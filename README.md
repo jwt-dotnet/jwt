@@ -162,6 +162,8 @@ As described in the [RFC 7519 section 4.1.4](https://tools.ietf.org/html/rfc7519
 
 If it is present in the payload and is past the current time, the token will fail verification. The value must be specified as the number of seconds since the [Unix epoch](https://en.wikipedia.org/wiki/Unix_time), 1/1/1970 00:00:00 UTC.
 
+The `exp` and `nbf` claims must be finite JSON numbers. String values and non-finite numbers such as `NaN` or `Infinity` are rejected during validation.
+
 ```c#
 IDateTimeProvider provider = new UtcDateTimeProvider();
 var now = provider.GetNow().AddMinutes(-5); // token has expired 5 minutes ago
