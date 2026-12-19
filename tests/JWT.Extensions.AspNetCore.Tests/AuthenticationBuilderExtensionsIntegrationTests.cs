@@ -18,6 +18,36 @@ namespace JWT.Extensions.AspNetCore.Tests
     [TestClass]
     public class AuthenticationBuilderExtensionsIntegrationTests : AuthenticationIntegrationTestsBase
     {
+        [TestMethod]
+        public async Task AuthenticateAsync_Should_Keep_RequestServices_Alive_Until_Event_Completes()
+        {
+            // Arrange
+            var resume = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var token = JwtBuilder.Create()
+                                  .WithAlgorithm(new HMACSHA256Algorithm())
+                                  .WithSecret(TestData.Secret)
+                                  .Encode();
+            using var host = CreateHost(builder =>
+                builder.AddJwt<HMACSHAAlgorithmFactory>(options =>
+                {
+                    options.Keys = TestData.Secrets;
+                    options.Events.OnSuccessfulTicket = async context =>
+                    {
+                        await resume.Task;
+                        context.Context.RequestServices.GetRequiredService<IDateTimeProvider>().Should().NotBeNull();
+                        return AuthenticateResult.Success(context.Ticket);
+                    };
+                }));
+
+            // Act
+            var authentication = AuthenticateAsync(host, JwtAuthenticationDefaults.AuthenticationScheme, token);
+            resume.SetResult(true);
+            var result = await authentication;
+
+            // Assert
+            result.Succeeded.Should().BeTrue();
+        }
+
 #if NET8_0_OR_GREATER
         [TestMethod]
         public async Task AddJwt_Should_Validate_Expiration_Using_Registered_TimeProvider()

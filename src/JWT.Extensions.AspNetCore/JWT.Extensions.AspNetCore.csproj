@@ -16,8 +16,8 @@
     <PackageTags>jwt;json;asp.net;asp.net core;.net core;authorization</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>12.1.0</Version>
-    <FileVersion>12.1.0.0</FileVersion>
+    <Version>13.0.0</Version>
+    <FileVersion>13.0.0.0</FileVersion>
     <AssemblyVersion>12.0.0.0</AssemblyVersion>
     <RootNamespace>JWT.Extensions.AspNetCore</RootNamespace>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
