@@ -10,6 +10,7 @@
 - Keep simple statements on one line when they fit.
 - Mark all lambdas `static` whenever feasible
 - Use `is null` and `is not null` instead of `== null` and `!= null`
+- Elide async/await and return the task directly whenever possible
 
 ## Testing
 

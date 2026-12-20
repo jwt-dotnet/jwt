@@ -2,6 +2,11 @@
 
 - **Breaking:** `ValidationParameters.ValidateIssuedTime` now controls the `iat` claim instead of `nbf`. If you previously set `ValidateIssuedTime = false` to disable `nbf` validation, set `ValidateNotBeforeTime = false` instead. Use `ValidateIssuedTime`, `ValidateExpirationTime`, and `ValidateNotBeforeTime` to control validation of `iat`, `exp`, and `nbf`, respectively; all are enabled by default and can be disabled independently.
 
+# JWT.Extensions.AspNetCore 13.0.0
+
+- **Breaking:** Direct construction of `JwtAuthenticationHandler` on .NET 8+ no longer accepts `ISystemClock`
+- Use the registered `TimeProvider` for token time validation on .NET 8+
+
 # JWT 12.2.0
 
 - Reject non-numeric and non-finite `exp` and `nbf` claims during validation

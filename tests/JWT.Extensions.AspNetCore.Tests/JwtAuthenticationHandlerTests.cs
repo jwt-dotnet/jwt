@@ -1,13 +1,13 @@
 ﻿using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Threading.Tasks;
-using AutoFixture;
 using FluentAssertions;
 using JWT.Extensions.AspNetCore.Factories;
 using JWT.Serializers;
 using JWT.Tests.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
@@ -19,14 +19,14 @@ namespace JWT.Extensions.AspNetCore.Tests
     [TestClass]
     public class JwtAuthenticationHandlerTests
     {
-        private static readonly Fixture _fixture = new Fixture();
-
         [TestMethod]
         public async Task HandleAuthenticateAsync_Should_Return_Success_When_Token_Is_Valid()
         {
             // Arrange
-            const string header = $"{JwtAuthenticationDefaults.AuthenticationScheme} {TestData.TokenByAsymmetricAlgorithm}";
-            var handler = await CreateHandler(header);
+            const string scheme= JwtAuthenticationDefaults.AuthenticationScheme;
+            const string header = TestData.TokenByAsymmetricAlgorithm;
+            
+            var handler = await CreateHandler($"{scheme} {header}");
 
             // Act
             var result = await handler.AuthenticateAsync();
@@ -40,58 +40,28 @@ namespace JWT.Extensions.AspNetCore.Tests
             result.Principal.Identity.Should().NotBeNull().And.BeOfType<ClaimsIdentity>();
         }
 
+        [DataRow($"{JwtAuthenticationDefaults.AuthenticationScheme} ", true, false)]
+        [DataRow($"{JwtAuthenticationDefaults.AuthenticationScheme} {TestData.TokenWithIncorrectSignature}", false, true)]
+        [DataRow("invalid-scheme token", true, false)]
         [TestMethod]
-        public async Task HandleAuthenticateAsync_Should_Return_None_When_Token_Is_Empty()
+        public async Task HandleAuthenticateAsync_Should_Return_Expected_Result_For_Unhappy_Path(
+            string header,
+            bool expectedNone,
+            bool expectedFailure)
         {
             // Arrange
-            const string header = $"{JwtAuthenticationDefaults.AuthenticationScheme} ";
             var handler = await CreateHandler(header);
 
             // Act
             var result = await handler.AuthenticateAsync();
 
             // Assert
-            result.None.Should().BeTrue();
+            result.None.Should().Be(expectedNone);
             result.Succeeded.Should().BeFalse();
-            result.Failure.Should().BeNull();
-
-            result.Ticket.Should().BeNull();
-            result.Principal.Should().BeNull();
-        }
-
-        [TestMethod]
-        public async Task HandleAuthenticateAsync_Should_Return_Fail_When_Token_Is_Invalid()
-        {
-            // Arrange
-            const string header = $"{JwtAuthenticationDefaults.AuthenticationScheme} {TestData.TokenWithIncorrectSignature}";
-            var handler = await CreateHandler(header);
-
-            // Act
-            var result = await handler.AuthenticateAsync();
-
-            // Assert
-            result.None.Should().BeFalse();
-            result.Succeeded.Should().BeFalse();
-            result.Failure.Should().NotBeNull();
-
-            result.Ticket.Should().BeNull();
-            result.Principal.Should().BeNull();
-        }
-
-        [TestMethod]
-        public async Task HandleAuthenticateAsync_Should_Return_None_When_AuthenticationScheme_Is_Invalid()
-        {
-            // Arrange
-            var header = $"{_fixture.Create<string>()} {_fixture.Create<string>()}";
-            var handler = await CreateHandler(header);
-
-            // Act
-            var result = await handler.AuthenticateAsync();
-
-            // Assert
-            result.None.Should().BeTrue();
-            result.Succeeded.Should().BeFalse();
-            result.Failure.Should().BeNull();
+            if (expectedFailure)
+                result.Failure.Should().NotBeNull();
+            else
+                result.Failure.Should().BeNull();
 
             result.Ticket.Should().BeNull();
             result.Principal.Should().BeNull();
@@ -116,16 +86,13 @@ namespace JWT.Extensions.AspNetCore.Tests
 
             var loggerFactory = NullLoggerFactory.Instance;
             var encoder = UrlEncoder.Default;
-            var clock = new SystemClock();
-
-            var handler = new JwtAuthenticationHandler(
+            var handler = CreateAuthenticationHandler(
                 decoder,
                 new ClaimsIdentityFactory(optionsMonitor.Object),
                 new DefaultTicketFactory(),
                 optionsMonitor.Object,
                 loggerFactory,
-                encoder,
-                clock);
+                encoder);
 
             var scheme = new AuthenticationScheme(JwtAuthenticationDefaults.AuthenticationScheme, JwtAuthenticationDefaults.AuthenticationScheme, typeof(JwtAuthenticationHandler));
             var context = new DefaultHttpContext
@@ -142,7 +109,22 @@ namespace JWT.Extensions.AspNetCore.Tests
             await handler.InitializeAsync(scheme, context);
             return handler;
         }
-        
+
+        private static JwtAuthenticationHandler CreateAuthenticationHandler(
+            IJwtDecoder decoder,
+            IIdentityFactory identityFactory,
+            ITicketFactory ticketFactory,
+            IOptionsMonitor<JwtAuthenticationOptions> optionsMonitor,
+            ILoggerFactory loggerFactory,
+            UrlEncoder encoder)
+        {
+#if NET8_0_OR_GREATER
+            return new JwtAuthenticationHandler(decoder, identityFactory, ticketFactory, optionsMonitor, loggerFactory, encoder);
+#else
+            return new JwtAuthenticationHandler(decoder, identityFactory, ticketFactory, optionsMonitor, loggerFactory, encoder, new SystemClock());
+#endif
+        }
+
         private static IJsonSerializer CreateSerializer() =>
             new DefaultJsonSerializerFactory().Create();
     }

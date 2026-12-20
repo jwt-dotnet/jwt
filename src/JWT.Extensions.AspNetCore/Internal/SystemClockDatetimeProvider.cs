@@ -1,4 +1,5 @@
-﻿using System;
+﻿#if !NET8_0_OR_GREATER
+using System;
 using Microsoft.AspNetCore.Authentication;
 
 namespace JWT.Extensions.AspNetCore.Internal
@@ -14,3 +15,4 @@ namespace JWT.Extensions.AspNetCore.Internal
             _clock.UtcNow;
     }
 }
+#endif
