@@ -6,9 +6,14 @@ namespace JWT.Algorithms
     public enum JwtAlgorithmName
     {
         /// <summary>
+        /// Algorithm used when no signing is wanted
+        /// </summary>
+        None = 12,
+
+        /// <summary>
         /// HMAC using SHA-256
         /// </summary>
-        HS256,
+        HS256 = 0,
 
         /// <summary>
         /// HMAC using SHA-384
@@ -66,13 +71,8 @@ namespace JWT.Algorithms
         ES512,
 
         /// <summary>
-        /// Algorithm used when no signing is wanted
-        /// </summary>
-        None,
-
-        /// <summary>
         /// Edwards-curve Digital Signature Algorithm
         /// </summary>
-        EdDSA
+        EdDSA = 13
     }
 }
