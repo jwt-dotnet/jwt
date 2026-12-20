@@ -32,6 +32,13 @@ namespace JWT.Tests
         [DataRow("nbf", "true")]
         [DataRow("nbf", "[]")]
         [DataRow("nbf", "{}")]
+        [DataRow("iat", "\"NaN\"")]
+        [DataRow("iat", "\"Infinity\"")]
+        [DataRow("iat", "\"9999999999\"")]
+        [DataRow("iat", "null")]
+        [DataRow("iat", "true")]
+        [DataRow("iat", "[]")]
+        [DataRow("iat", "{}")]
         [TestMethod]
         public void TryValidate_Should_Reject_NonNumeric_Date_Claim_With_JsonNetSerializer(string claim, string value)
         {
@@ -58,6 +65,13 @@ namespace JWT.Tests
         [DataRow("nbf", "true")]
         [DataRow("nbf", "[]")]
         [DataRow("nbf", "{}")]
+        [DataRow("iat", "\"NaN\"")]
+        [DataRow("iat", "\"Infinity\"")]
+        [DataRow("iat", "\"9999999999\"")]
+        [DataRow("iat", "null")]
+        [DataRow("iat", "true")]
+        [DataRow("iat", "[]")]
+        [DataRow("iat", "{}")]
         [TestMethod]
         public void TryValidate_Should_Reject_NonNumeric_Date_Claim_With_SystemTextSerializer(string claim, string value)
         {
@@ -74,6 +88,8 @@ namespace JWT.Tests
         [DataRow("exp", 9999999999.5D)]
         [DataRow("nbf", 0D)]
         [DataRow("nbf", 0.5D)]
+        [DataRow("iat", 0D)]
+        [DataRow("iat", 0.5D)]
         [TestMethod]
         public void TryValidate_Should_Accept_Numeric_Date_Claim_With_JsonNetSerializer(string claim, double value)
         {
@@ -90,6 +106,8 @@ namespace JWT.Tests
         [DataRow("exp", 9999999999.5D)]
         [DataRow("nbf", 0D)]
         [DataRow("nbf", 0.5D)]
+        [DataRow("iat", 0D)]
+        [DataRow("iat", 0.5D)]
         [TestMethod]
         public void TryValidate_Should_Accept_Numeric_Date_Claim_With_SystemTextSerializer(string claim, double value)
         {
@@ -591,6 +609,68 @@ namespace JWT.Tests
         }
 
         [TestMethod]
+        public void TryValidate_Should_Not_Validate_NotBefore_When_Validation_Is_Disabled()
+        {
+            var validator = new JwtValidator(
+                CreateSerializer(),
+                new UtcDateTimeProvider(),
+                new ValidationParameters { ValidateNotBeforeTime = false });
+
+            var isValid = validator.TryValidate("{\"nbf\":9999999999}", "signature", "signature", out var ex);
+
+            isValid.Should().BeTrue();
+            ex.Should().BeNull();
+        }
+
+        [TestMethod]
+        public void TryValidate_Should_Not_Validate_IssuedAt_When_Validation_Is_Disabled()
+        {
+            var validator = new JwtValidator(
+                CreateSerializer(),
+                new UtcDateTimeProvider(),
+                new ValidationParameters { ValidateIssuedTime = false });
+
+            var isValid = validator.TryValidate("{\"iat\":9999999999}", "signature", "signature", out var ex);
+
+            isValid.Should().BeTrue();
+            ex.Should().BeNull();
+        }
+
+        [TestMethod]
+        public void TryValidate_Should_Reject_IssuedAt_In_The_Future()
+        {
+            var validator = new JwtValidator(
+                CreateSerializer(),
+                new StaticDateTimeProvider(DateTimeOffset.FromUnixTimeSeconds(100)),
+                new ValidationParameters { ValidateExpirationTime = false, ValidateNotBeforeTime = false });
+
+            var isValid = validator.TryValidate("{\"iat\":101}", "signature", "signature", out var ex);
+
+            isValid.Should().BeFalse();
+            ex.Should().BeOfType<SignatureVerificationException>()
+              .Which.Message.Should().Be("Token was issued in the future.");
+        }
+
+        [TestMethod]
+        public void TryValidate_Should_Accept_IssuedAt_Within_Time_Margin()
+        {
+            var validator = new JwtValidator(
+                CreateSerializer(),
+                new StaticDateTimeProvider(DateTimeOffset.FromUnixTimeSeconds(100)),
+                new ValidationParameters
+                {
+                    ValidateExpirationTime = false,
+                    ValidateNotBeforeTime = false,
+                    TimeMargin = 1
+                });
+
+            var isValid = validator.TryValidate("{\"iat\":101}", "signature", "signature", out var ex);
+
+            isValid.Should().BeTrue();
+            ex.Should().BeNull();
+        }
+
+        [TestMethod]
         public void ValidationParameters_Ctor_Should_Set_All_Validation_To_True()
         {
             var valParams = new ValidationParameters();
@@ -601,6 +681,8 @@ namespace JWT.Tests
                      .BeTrue("because ValidationParameters constructor should set ValidateExpirationTime to true");
             valParams.ValidateIssuedTime.Should()
                      .BeTrue("because ValidationParameters constructor should set ValidateIssuedTime to true");
+            valParams.ValidateNotBeforeTime.Should()
+                     .BeTrue("because ValidationParameters constructor should set ValidateNotBeforeTime to true");
             valParams.TimeMargin.Should()
                      .Be(0, "because ValidationParameters constructor should set TimeMargin to 0");
         }
@@ -613,6 +695,7 @@ namespace JWT.Tests
                 ValidateSignature = false,
                 ValidateExpirationTime = false,
                 ValidateIssuedTime = false,
+                ValidateNotBeforeTime = false,
                 TimeMargin = 300
             };
 
@@ -622,6 +705,8 @@ namespace JWT.Tests
                      .BeFalse("because ValidationParameters constructor should allow ValidateExpirationTime to be overridden");
             valParams.ValidateIssuedTime.Should()
                      .BeFalse("because ValidationParameters constructor should allow ValidateIssuedTime to be overridden");
+            valParams.ValidateNotBeforeTime.Should()
+                     .BeFalse("because ValidationParameters constructor should allow ValidateNotBeforeTime to be overridden");
             valParams.TimeMargin.Should()
                      .Be(300, "because ValidationParameters constructor should allow TimeMargin to be overridden");
         }
@@ -637,6 +722,8 @@ namespace JWT.Tests
                      .BeTrue("because ValidationParameters.Default should set ValidateExpirationTime to true");
             valParams.ValidateIssuedTime.Should()
                      .BeTrue("because ValidationParameters.Default should set ValidateIssuedTime to true");
+            valParams.ValidateNotBeforeTime.Should()
+                     .BeTrue("because ValidationParameters.Default should set ValidateNotBeforeTime to true");
             valParams.TimeMargin.Should()
                      .Be(0, "because ValidationParameters.Default should set TimeMargin to 0");
         }
@@ -652,6 +739,8 @@ namespace JWT.Tests
                      .BeFalse("because ValidationParameters.DefaNoneult should set ValidateExpirationTime to false");
             valParams.ValidateIssuedTime.Should()
                      .BeFalse("because ValidationParameters.None should set ValidateIssuedTime to false");
+            valParams.ValidateNotBeforeTime.Should()
+                     .BeFalse("because ValidationParameters.None should set ValidateNotBeforeTime to false");
             valParams.TimeMargin.Should()
                      .Be(0, "because ValidationParameters.Default should set TimeMargin to 0");
         }
