@@ -207,6 +207,9 @@ namespace JWT
             if (_valParams.ValidateNotBeforeTime)
                 exception ??= ValidateNbfClaim(payloadData, secondsSinceEpoch);
 
+            if (_valParams.ValidateIssuedTime)
+                exception ??= ValidateIatClaim(payloadData, secondsSinceEpoch);
+
             return exception;
         }
 
@@ -281,6 +284,24 @@ namespace JWT
                     PayloadData = payloadData
                 };                
             }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Verifies the 'iat' claim.
+        /// </summary>
+        /// <remarks>See https://tools.ietf.org/html/rfc7519#section-4.1.6</remarks>
+        private Exception ValidateIatClaim(IReadOnlyPayloadDictionary payloadData, double secondsSinceEpoch)
+        {
+            if (!payloadData.TryGetValue("iat", out var iatObj))
+                return null;
+
+            if (!TryGetNumericDate(iatObj, out var iatValue))
+                return new SignatureVerificationException("Claim 'iat' must be a number.");
+
+            if (secondsSinceEpoch + _valParams.TimeMargin < iatValue)
+                return new SignatureVerificationException("Token was issued in the future.");
 
             return null;
         }

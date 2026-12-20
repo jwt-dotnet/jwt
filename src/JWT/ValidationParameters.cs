@@ -27,12 +27,17 @@ namespace JWT
         public bool ValidateExpirationTime { get; set; } = true;
 
         /// <summary>
+        /// Gets or sets whether to validate the token's issued-at time (<c>iat</c>) claim.
+        /// </summary>
+        public bool ValidateIssuedTime { get; set; } = true;
+
+        /// <summary>
         /// Gets or sets whether to validate the token's not-before time (<c>nbf</c>) claim.
         /// </summary>
         public bool ValidateNotBeforeTime { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets the time margin in seconds for <c>exp</c> and <c>nbf</c> during token validation.
+        /// Gets or sets the time margin in seconds for <c>exp</c>, <c>iat</c>, and <c>nbf</c> during token validation.
         /// </summary>
         public int TimeMargin { get; set; }
 
@@ -48,6 +53,7 @@ namespace JWT
         {
             ValidateSignature = false,
             ValidateExpirationTime = false,
+            ValidateIssuedTime = false,
             ValidateNotBeforeTime = false,
             TimeMargin = 0
         };

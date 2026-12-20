@@ -1,8 +1,6 @@
-# Unreleased
-
 # JWT 12.3.0
 
-- **Breaking:** Renamed `ValidationParameters.ValidateIssuedTime` to `ValidateNotBeforeTime`; not-before validation remains enabled by default and can be disabled explicitly
+- **Breaking:** `ValidationParameters.ValidateIssuedTime` now controls the `iat` claim; use `ValidateNotBeforeTime` to control `nbf`. Validation of `exp`, `iat`, and `nbf` is enabled by default and can be disabled independently.
 
 # JWT 12.2.0
 

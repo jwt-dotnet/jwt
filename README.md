@@ -214,13 +214,14 @@ var kid = header.KeyId; // CFAEAE2D650A6CA9862575DE54371EA980643849
 
 If you'd like to validate a token but ignore certain parts of the validation (such as whether to the token has expired or not valid yet), you can pass a `ValidateParameters` object to the constructor of the `JwtValidator` class.
 
-Not-before validation is enabled by default. Set `ValidateNotBeforeTime` to `false` to disable it. This property replaces `ValidateIssuedTime`.
+Expiration (`exp`), issued-at (`iat`), and not-before (`nbf`) validation are enabled by default. Set `ValidateExpirationTime`, `ValidateIssuedTime`, or `ValidateNotBeforeTime` to `false` to disable validation of the corresponding claim. Issued-at validation rejects tokens whose `iat` is in the future.
 
 ```c#
 var validationParameters = new ValidationParameters
 {
     ValidateSignature = true,
     ValidateExpirationTime = false,
+    ValidateIssuedTime = false,
     ValidateNotBeforeTime = false,
     TimeMargin = 100
 };
@@ -240,6 +241,7 @@ var json = JwtBuilder.Create()
                          {
                              ValidateSignature = true,
                              ValidateExpirationTime = false,
+                             ValidateIssuedTime = false,
                              ValidateNotBeforeTime = false,
                              TimeMargin = 100
                          })
