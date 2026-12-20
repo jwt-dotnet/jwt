@@ -17,17 +17,19 @@ jobs:
     - name: Fetch Dependabot metadata
       id: metadata
       uses: dependabot/fetch-metadata@v3
+      # Modified Dependabot PRs cannot be verified and must be merged manually.
+      continue-on-error: true
 
     - name: Enable auto-merge
-      if: steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor'
+      if: steps.metadata.outcome == 'success' && (steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor')
       run: gh pr merge --auto --squash "$PR_URL"
       env:
         PR_URL: ${{ github.event.pull_request.html_url }}
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    # Dependabot can update an open grouped PR in place, e.g. adding a major bump to it
+    # Disable auto-merge if verification fails or a grouped PR gains a major update.
     - name: Disable auto-merge
-      if: github.event.pull_request.auto_merge && steps.metadata.outputs.update-type != 'version-update:semver-patch' && steps.metadata.outputs.update-type != 'version-update:semver-minor'
+      if: github.event.pull_request.auto_merge && (steps.metadata.outcome != 'success' || (steps.metadata.outputs.update-type != 'version-update:semver-patch' && steps.metadata.outputs.update-type != 'version-update:semver-minor'))
       run: gh pr merge --disable-auto "$PR_URL"
       env:
         PR_URL: ${{ github.event.pull_request.html_url }}
