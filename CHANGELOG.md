@@ -1,4 +1,4 @@
-# JWT 12.3.0
+# JWT 13.0.0
 
 - **Breaking:** `ValidationParameters.ValidateIssuedTime` now controls the `iat` claim; use `ValidateNotBeforeTime` to control `nbf`. Validation of `exp`, `iat`, and `nbf` is enabled by default and can be disabled independently.
 
