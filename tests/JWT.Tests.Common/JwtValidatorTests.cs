@@ -670,19 +670,6 @@ namespace JWT.Tests
                      .Be(0, "because ValidationParameters.Default should set TimeMargin to 0");
         }
 
-        [TestMethod]
-        public void ValidationParameters_ValidateIssuedTime_Should_Set_ValidateNotBeforeTime()
-        {
-#pragma warning disable CS0618
-            var valParams = new ValidationParameters { ValidateIssuedTime = false };
-
-            valParams.ValidateNotBeforeTime.Should().BeFalse();
-
-            valParams.ValidateNotBeforeTime = true;
-            valParams.ValidateIssuedTime.Should().BeTrue();
-#pragma warning restore CS0618
-        }
-
         private static IJsonSerializer CreateSerializer() =>
             new DefaultJsonSerializerFactory().Create();
 

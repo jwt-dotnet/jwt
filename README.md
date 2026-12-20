@@ -219,7 +219,7 @@ var validationParameters = new ValidationParameters
 {
     ValidateSignature = true,
     ValidateExpirationTime = false,
-    ValidateIssuedTime = false,
+    ValidateNotBeforeTime = false,
     TimeMargin = 100
 };
 IJwtValidator validator = new JwtValidator(serializer, provider, validationParameters);
@@ -238,7 +238,7 @@ var json = JwtBuilder.Create()
                          {
                              ValidateSignature = true,
                              ValidateExpirationTime = false,
-                             ValidateIssuedTime = false,
+                             ValidateNotBeforeTime = false,
                              TimeMargin = 100
                          })
                      .Decode(expiredToken);
