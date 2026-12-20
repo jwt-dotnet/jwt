@@ -8,12 +8,12 @@ namespace JWT.Algorithms
         /// <summary>
         /// Algorithm used when no signing is wanted
         /// </summary>
-        None = 12,
+        None = 0,
 
         /// <summary>
         /// HMAC using SHA-256
         /// </summary>
-        HS256 = 0,
+        HS256,
 
         /// <summary>
         /// HMAC using SHA-384
@@ -73,6 +73,6 @@ namespace JWT.Algorithms
         /// <summary>
         /// Edwards-curve Digital Signature Algorithm
         /// </summary>
-        EdDSA = 13
+        EdDSA
     }
 }
