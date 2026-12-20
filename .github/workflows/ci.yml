@@ -1,9 +1,11 @@
 name: PR build
 
+# Copilot pushes require approval unless a repository administrator disables "Require approval for
+# workflow runs" under Settings > Copilot > Cloud agent > Policies. This can expose secrets and write
+# access to unreviewed code. Fork PR approval policies are configured separately in Actions settings.
+# https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/configuring-agent-settings#allowing-github-actions-workflows-to-run-automatically-when-copilot-pushes
 on:
   pull_request:
-    paths-ignore:
-    - '**/*.md'
   workflow_dispatch:
   workflow_call:
 
