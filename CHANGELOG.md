@@ -1,5 +1,9 @@
 # Unreleased
 
+# JWT 12.3.0
+
+- **Breaking:** Renamed `ValidationParameters.ValidateIssuedTime` to `ValidateNotBeforeTime`; not-before validation remains enabled by default and can be disabled explicitly
+
 # JWT 12.2.0
 
 - Reject non-numeric and non-finite `exp` and `nbf` claims during validation

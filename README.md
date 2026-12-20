@@ -183,7 +183,7 @@ Then, as described in the [RFC 7519 section 4.1.5](https://tools.ietf.org/html/r
 
 >The "nbf" (not before) claim identifies the time before which the JWT MUST NOT be accepted for processing
 
-If it is present in the payload and is prior to the current time, the token will fail verification.
+If it is present in the payload and is later than the current time, the token will fail verification.
 
 ### Parsing (decoding) token header
 
@@ -213,6 +213,8 @@ var kid = header.KeyId; // CFAEAE2D650A6CA9862575DE54371EA980643849
 ### Turning off parts of token validation
 
 If you'd like to validate a token but ignore certain parts of the validation (such as whether to the token has expired or not valid yet), you can pass a `ValidateParameters` object to the constructor of the `JwtValidator` class.
+
+Not-before validation is enabled by default. Set `ValidateNotBeforeTime` to `false` to disable it. This property replaces `ValidateIssuedTime`.
 
 ```c#
 var validationParameters = new ValidationParameters
