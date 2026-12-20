@@ -68,6 +68,11 @@ namespace JWT.Algorithms
         /// <summary>
         /// Algorithm used when no signing is wanted
         /// </summary>
-        None
+        None,
+
+        /// <summary>
+        /// Edwards-curve Digital Signature Algorithm
+        /// </summary>
+        EdDSA
     }
 }

@@ -95,6 +95,24 @@ var token = JwtBuilder.Create()
                       .Encode();
 Console.WriteLine(token);
 ```
+
+#### Ed25519 (EdDSA)
+
+On .NET Standard 2.0, .NET Framework 4.6.2+, and .NET 6+, Ed25519 is available through the managed Bouncy Castle provider. Supply the raw 32-byte public key and, for signing, the matching 32-byte private key seed (the `x` and `d` values of an Ed25519 JWK after base64url decoding):
+
+```c#
+var token = JwtBuilder.Create()
+                      .WithAlgorithm(new Ed25519Algorithm(publicKey, privateKey))
+                      .AddClaim("sub", "alice")
+                      .Encode();
+
+var json = JwtBuilder.Create()
+                     .WithAlgorithmFactory(new EdDSAAlgorithmFactory(publicKey))
+                     .MustVerifySignature()
+                     .Decode(token);
+```
+
+The factory accepts only the `EdDSA` header and uses Ed25519; Ed448 is not supported.
 ### Parsing (decoding) and verifying token
 
 ```c#
