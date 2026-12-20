@@ -216,13 +216,13 @@ If you'd like to validate a token but ignore certain parts of the validation (su
 
 The registered time claims are defined in [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519). Validation is enabled by default and can be disabled independently by setting the corresponding property to `false`.
 
-#### Expiration (`exp`)
-
-The expiration time is the time on or after which the JWT must not be accepted ([RFC 7519, Section 4.1.4, “Expiration Time”](https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4)). Control its validation with `ValidateExpirationTime`.
-
 #### Issued-at (`iat`)
 
 The issued-at time identifies when the JWT was issued ([RFC 7519, Section 4.1.6, “Issued At”](https://www.rfc-editor.org/rfc/rfc7519#section-4.1.6)). This library rejects a JWT whose `iat` is in the future. Control its validation with `ValidateIssuedTime`.
+
+#### Expiration (`exp`)
+
+The expiration time is the time on or after which the JWT must not be accepted ([RFC 7519, Section 4.1.4, “Expiration Time”](https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4)). Control its validation with `ValidateExpirationTime`.
 
 #### Not-before (`nbf`)
 
@@ -232,8 +232,8 @@ The not-before time identifies the time before which the JWT must not be accepte
 var validationParameters = new ValidationParameters
 {
     ValidateSignature = true,
-    ValidateExpirationTime = false,
     ValidateIssuedTime = false,
+    ValidateExpirationTime = false,
     ValidateNotBeforeTime = false,
     TimeMargin = 100
 };
@@ -252,8 +252,8 @@ var json = JwtBuilder.Create()
                          new ValidationParameters
                          {
                              ValidateSignature = true,
-                             ValidateExpirationTime = false,
                              ValidateIssuedTime = false,
+                             ValidateExpirationTime = false,
                              ValidateNotBeforeTime = false,
                              TimeMargin = 100
                          })
