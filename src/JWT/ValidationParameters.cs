@@ -22,17 +22,17 @@ namespace JWT
         public bool ValidateSignature { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets whether to validate the validity of the token's expiration time.
+        /// Gets or sets whether to validate the token's expiration time (<c>exp</c>) claim.
         /// </summary>
         public bool ValidateExpirationTime { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets whether to validate the validity of the token's not-before time.
+        /// Gets or sets whether to validate the token's not-before time (<c>nbf</c>) claim.
         /// </summary>
         public bool ValidateNotBeforeTime { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets the time margin in seconds for exp and nbf during token validation.
+        /// Gets or sets the time margin in seconds for <c>exp</c> and <c>nbf</c> during token validation.
         /// </summary>
         public int TimeMargin { get; set; }
 
