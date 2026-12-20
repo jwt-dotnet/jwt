@@ -183,7 +183,7 @@ Then, as described in the [RFC 7519 section 4.1.5](https://tools.ietf.org/html/r
 
 >The "nbf" (not before) claim identifies the time before which the JWT MUST NOT be accepted for processing
 
-If it is present in the payload and is prior to the current time, the token will fail verification.
+If it is present in the payload and is later than the current time, the token will fail verification.
 
 ### Parsing (decoding) token header
 
@@ -214,12 +214,27 @@ var kid = header.KeyId; // CFAEAE2D650A6CA9862575DE54371EA980643849
 
 If you'd like to validate a token but ignore certain parts of the validation (such as whether to the token has expired or not valid yet), you can pass a `ValidateParameters` object to the constructor of the `JwtValidator` class.
 
+The registered time claims are defined in [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519). Validation is enabled by default and can be disabled independently by setting the corresponding property to `false`.
+
+#### Issued-at (`iat`)
+
+The issued-at time identifies when the JWT was issued ([RFC 7519, Section 4.1.6, “Issued At”](https://www.rfc-editor.org/rfc/rfc7519#section-4.1.6)). This library rejects a JWT whose `iat` is in the future. Control its validation with `ValidateIssuedTime`.
+
+#### Expiration (`exp`)
+
+The expiration time is the time on or after which the JWT must not be accepted ([RFC 7519, Section 4.1.4, “Expiration Time”](https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4)). Control its validation with `ValidateExpirationTime`.
+
+#### Not-before (`nbf`)
+
+The not-before time identifies the time before which the JWT must not be accepted ([RFC 7519, Section 4.1.5, “Not Before”](https://www.rfc-editor.org/rfc/rfc7519#section-4.1.5)). Control its validation with `ValidateNotBeforeTime`.
+
 ```c#
 var validationParameters = new ValidationParameters
 {
     ValidateSignature = true,
-    ValidateExpirationTime = false,
     ValidateIssuedTime = false,
+    ValidateExpirationTime = false,
+    ValidateNotBeforeTime = false,
     TimeMargin = 100
 };
 IJwtValidator validator = new JwtValidator(serializer, provider, validationParameters);
@@ -237,8 +252,9 @@ var json = JwtBuilder.Create()
                          new ValidationParameters
                          {
                              ValidateSignature = true,
-                             ValidateExpirationTime = false,
                              ValidateIssuedTime = false,
+                             ValidateExpirationTime = false,
+                             ValidateNotBeforeTime = false,
                              TimeMargin = 100
                          })
                      .Decode(expiredToken);

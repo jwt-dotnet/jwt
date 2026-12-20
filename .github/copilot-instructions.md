@@ -1,5 +1,9 @@
 # Copilot instructions
 
+## Versioning
+
+- Whenever `Version` is updated, set `FileVersion` and `AssemblyVersion` to the same major version with the remaining components set to `0` (for example, `13.0.0.0`).
+
 ## Production code
 
 - Put each entry in an object or collection initializer on its own line.
