@@ -40,8 +40,8 @@ namespace JWT.Extensions.AspNetCore.Tests
             result.Principal.Identity.Should().NotBeNull().And.BeOfType<ClaimsIdentity>();
         }
 
-        [DataRow(JwtAuthenticationDefaults.AuthenticationScheme + " ", true, false)]
-        [DataRow(JwtAuthenticationDefaults.AuthenticationScheme + " " + TestData.TokenWithIncorrectSignature, false, true)]
+        [DataRow($"{JwtAuthenticationDefaults.AuthenticationScheme} ", true, false)]
+        [DataRow($"{JwtAuthenticationDefaults.AuthenticationScheme} {TestData.TokenWithIncorrectSignature}", false, true)]
         [DataRow("invalid-scheme token", true, false)]
         [TestMethod]
         public async Task HandleAuthenticateAsync_Should_Return_Expected_Result_For_Unhappy_Path(
