@@ -214,7 +214,19 @@ var kid = header.KeyId; // CFAEAE2D650A6CA9862575DE54371EA980643849
 
 If you'd like to validate a token but ignore certain parts of the validation (such as whether to the token has expired or not valid yet), you can pass a `ValidateParameters` object to the constructor of the `JwtValidator` class.
 
-Expiration (`exp`), issued-at (`iat`), and not-before (`nbf`) validation are enabled by default. Set `ValidateExpirationTime`, `ValidateIssuedTime`, or `ValidateNotBeforeTime` to `false` to disable validation of the corresponding claim. Issued-at validation rejects tokens whose `iat` is in the future.
+The registered time claims are defined in [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519). Validation is enabled by default and can be disabled independently by setting the corresponding property to `false`.
+
+#### Expiration (`exp`)
+
+The expiration time is the time on or after which the JWT must not be accepted ([RFC 7519, Section 4.1.4, “Expiration Time”](https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4)). Control its validation with `ValidateExpirationTime`.
+
+#### Issued-at (`iat`)
+
+The issued-at time identifies when the JWT was issued ([RFC 7519, Section 4.1.6, “Issued At”](https://www.rfc-editor.org/rfc/rfc7519#section-4.1.6)). This library rejects a JWT whose `iat` is in the future. Control its validation with `ValidateIssuedTime`.
+
+#### Not-before (`nbf`)
+
+The not-before time identifies the time before which the JWT must not be accepted ([RFC 7519, Section 4.1.5, “Not Before”](https://www.rfc-editor.org/rfc/rfc7519#section-4.1.5)). Control its validation with `ValidateNotBeforeTime`.
 
 ```c#
 var validationParameters = new ValidationParameters
