@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -41,7 +40,9 @@ namespace JWT.Extensions.AspNetCore.Tests
             result.Principal.Identity.Should().NotBeNull().And.BeOfType<ClaimsIdentity>();
         }
 
-        [DynamicData(nameof(GetUnhappyPathCases))]
+        [DataRow(JwtAuthenticationDefaults.AuthenticationScheme + " ", true, false)]
+        [DataRow(JwtAuthenticationDefaults.AuthenticationScheme + " " + TestData.TokenWithIncorrectSignature, false, true)]
+        [DataRow("invalid-scheme token", true, false)]
         [TestMethod]
         public async Task HandleAuthenticateAsync_Should_Return_Expected_Result_For_Unhappy_Path(
             string header,
@@ -64,17 +65,6 @@ namespace JWT.Extensions.AspNetCore.Tests
 
             result.Ticket.Should().BeNull();
             result.Principal.Should().BeNull();
-        }
-
-        private static IEnumerable<object[]> GetUnhappyPathCases()
-        {
-            const string scheme = JwtAuthenticationDefaults.AuthenticationScheme;
-            return new[]
-            {
-                new object[] { $"{scheme} ", true, false },
-                new object[] { $"{scheme} {TestData.TokenWithIncorrectSignature}", false, true },
-                new object[] { "invalid-scheme token", true, false }
-            };
         }
 
         private static async Task<JwtAuthenticationHandler> CreateHandler(string header)
