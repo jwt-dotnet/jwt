@@ -27,9 +27,19 @@ namespace JWT
         public bool ValidateExpirationTime { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets whether to validate the validity of the token's issued time.
+        /// Gets or sets the legacy not-before validation setting.
         /// </summary>
-        public bool ValidateIssuedTime { get; set; } = true;
+        [Obsolete("Use ValidateNotBeforeTime instead.")]
+        public bool ValidateIssuedTime
+        {
+            get => ValidateNotBeforeTime;
+            set => ValidateNotBeforeTime = value;
+        }
+
+        /// <summary>
+        /// Gets or sets whether to validate the validity of the token's not-before time.
+        /// </summary>
+        public bool ValidateNotBeforeTime { get; set; } = true;
 
         /// <summary>
         /// Gets or sets the time margin in seconds for exp and nbf during token validation.
@@ -48,7 +58,7 @@ namespace JWT
         {
             ValidateSignature = false,
             ValidateExpirationTime = false,
-            ValidateIssuedTime = false,
+            ValidateNotBeforeTime = false,
             TimeMargin = 0
         };
     }

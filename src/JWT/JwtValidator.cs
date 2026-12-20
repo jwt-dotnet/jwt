@@ -204,7 +204,7 @@ namespace JWT
             if (_valParams.ValidateExpirationTime)
                 exception = ValidateExpClaim(payloadData, secondsSinceEpoch);
 
-            if (_valParams.ValidateIssuedTime)
+            if (_valParams.ValidateNotBeforeTime)
                 exception ??= ValidateNbfClaim(payloadData, secondsSinceEpoch);
 
             return exception;

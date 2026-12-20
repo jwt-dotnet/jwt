@@ -591,6 +591,20 @@ namespace JWT.Tests
         }
 
         [TestMethod]
+        public void TryValidate_Should_Not_Validate_NotBefore_When_Validation_Is_Disabled()
+        {
+            var validator = new JwtValidator(
+                CreateSerializer(),
+                new UtcDateTimeProvider(),
+                new ValidationParameters { ValidateNotBeforeTime = false });
+
+            var isValid = validator.TryValidate("{\"nbf\":9999999999}", "signature", "signature", out var ex);
+
+            isValid.Should().BeTrue();
+            ex.Should().BeNull();
+        }
+
+        [TestMethod]
         public void ValidationParameters_Ctor_Should_Set_All_Validation_To_True()
         {
             var valParams = new ValidationParameters();
@@ -599,8 +613,8 @@ namespace JWT.Tests
                      .BeTrue("because ValidationParameters constructor should set ValidateSignature to true");
             valParams.ValidateExpirationTime.Should()
                      .BeTrue("because ValidationParameters constructor should set ValidateExpirationTime to true");
-            valParams.ValidateIssuedTime.Should()
-                     .BeTrue("because ValidationParameters constructor should set ValidateIssuedTime to true");
+            valParams.ValidateNotBeforeTime.Should()
+                     .BeTrue("because ValidationParameters constructor should set ValidateNotBeforeTime to true");
             valParams.TimeMargin.Should()
                      .Be(0, "because ValidationParameters constructor should set TimeMargin to 0");
         }
@@ -612,7 +626,7 @@ namespace JWT.Tests
             {
                 ValidateSignature = false,
                 ValidateExpirationTime = false,
-                ValidateIssuedTime = false,
+                ValidateNotBeforeTime = false,
                 TimeMargin = 300
             };
 
@@ -620,8 +634,8 @@ namespace JWT.Tests
                      .BeFalse("because ValidationParameters constructor should allow ValidateSignature to be overridden");
             valParams.ValidateExpirationTime.Should()
                      .BeFalse("because ValidationParameters constructor should allow ValidateExpirationTime to be overridden");
-            valParams.ValidateIssuedTime.Should()
-                     .BeFalse("because ValidationParameters constructor should allow ValidateIssuedTime to be overridden");
+            valParams.ValidateNotBeforeTime.Should()
+                     .BeFalse("because ValidationParameters constructor should allow ValidateNotBeforeTime to be overridden");
             valParams.TimeMargin.Should()
                      .Be(300, "because ValidationParameters constructor should allow TimeMargin to be overridden");
         }
@@ -635,8 +649,8 @@ namespace JWT.Tests
                      .BeTrue("because ValidationParameters.Default should set ValidateSignature to true");
             valParams.ValidateExpirationTime.Should()
                      .BeTrue("because ValidationParameters.Default should set ValidateExpirationTime to true");
-            valParams.ValidateIssuedTime.Should()
-                     .BeTrue("because ValidationParameters.Default should set ValidateIssuedTime to true");
+            valParams.ValidateNotBeforeTime.Should()
+                     .BeTrue("because ValidationParameters.Default should set ValidateNotBeforeTime to true");
             valParams.TimeMargin.Should()
                      .Be(0, "because ValidationParameters.Default should set TimeMargin to 0");
         }
@@ -650,10 +664,23 @@ namespace JWT.Tests
                      .BeFalse("because ValidationParameters.None should set ValidateSignature to false");
             valParams.ValidateExpirationTime.Should()
                      .BeFalse("because ValidationParameters.DefaNoneult should set ValidateExpirationTime to false");
-            valParams.ValidateIssuedTime.Should()
-                     .BeFalse("because ValidationParameters.None should set ValidateIssuedTime to false");
+            valParams.ValidateNotBeforeTime.Should()
+                     .BeFalse("because ValidationParameters.None should set ValidateNotBeforeTime to false");
             valParams.TimeMargin.Should()
                      .Be(0, "because ValidationParameters.Default should set TimeMargin to 0");
+        }
+
+        [TestMethod]
+        public void ValidationParameters_ValidateIssuedTime_Should_Set_ValidateNotBeforeTime()
+        {
+#pragma warning disable CS0618
+            var valParams = new ValidationParameters { ValidateIssuedTime = false };
+
+            valParams.ValidateNotBeforeTime.Should().BeFalse();
+
+            valParams.ValidateNotBeforeTime = true;
+            valParams.ValidateIssuedTime.Should().BeTrue();
+#pragma warning restore CS0618
         }
 
         private static IJsonSerializer CreateSerializer() =>
