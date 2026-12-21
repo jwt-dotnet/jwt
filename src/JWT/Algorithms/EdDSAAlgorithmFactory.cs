@@ -25,7 +25,10 @@ namespace JWT.Algorithms
         /// <inheritdoc />
         public IJwtAlgorithm Create(JwtDecoderContext context)
         {
-            var algorithm = context?.Header?.Algorithm ?? throw new ArgumentNullException(nameof(context));
+            if (context is null)
+                return _algorithm;
+
+            var algorithm = context.Header?.Algorithm ?? throw new ArgumentNullException(nameof(context));
             if (!String.Equals(algorithm, nameof(JwtAlgorithmName.EdDSA), StringComparison.Ordinal))
                 throw new NotSupportedException($"Algorithm {algorithm} is not supported by {nameof(EdDSAAlgorithmFactory)}.");
 
