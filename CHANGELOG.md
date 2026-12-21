@@ -1,6 +1,11 @@
+# JWT 13.1.0
+
+- Added support for Ed25519 (`EdDSA`) signing and verification
+- **Breaking:** `JwtAlgorithmName` members have explicit numeric values (`None = 0` through `EdDSA = 13`); `None` is now the first element
+
 # JWT 13.0.0
 
-- **Breaking:** `ValidationParameters.ValidateIssuedTime` now controls the `iat` claim instead of `nbf`. If you previously set `ValidateIssuedTime = false` to disable `nbf` validation, set `ValidateNotBeforeTime = false` instead. Use `ValidateIssuedTime`, `ValidateExpirationTime`, and `ValidateNotBeforeTime` to control validation of `iat`, `exp`, and `nbf`, respectively; all are enabled by default and can be disabled independently.
+- **Breaking:** `ValidationParameters.ValidateIssuedTime` now controls the `iat` claim instead of `nbf`. Use `ValidateIssuedTime`, `ValidateExpirationTime`, and `ValidateNotBeforeTime` to control validation of `iat`, `exp`, and `nbf`, respectively; all are enabled by default and can be disabled independently.
 
 # JWT.Extensions.AspNetCore 13.0.0
 
