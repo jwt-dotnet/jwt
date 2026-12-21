@@ -15,16 +15,17 @@ namespace JWT.Tests.Algorithms
     {
         private const string PrivateKey = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
         private const string PublicKey = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
+        private const string MismatchedPublicKey = "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c";
         private const string Signature = "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b";
 
         [TestMethod]
         public void Sign_And_Verify_Should_Match_Rfc8032_Vector()
         {
             var algorithm = new Ed25519Algorithm(FromHex(PublicKey), FromHex(PrivateKey));
-            var signature = algorithm.Sign(null, Array.Empty<byte>());
+            var signature = algorithm.Sign(null, []);
 
             signature.Should().Equal(FromHex(Signature));
-            new Ed25519Algorithm(FromHex(PublicKey)).Verify(Array.Empty<byte>(), signature).Should().BeTrue();
+            new Ed25519Algorithm(FromHex(PublicKey)).Verify([], signature).Should().BeTrue();
             algorithm.Name.Should().Be("EdDSA");
         }
 
@@ -35,12 +36,12 @@ namespace JWT.Tests.Algorithms
             var signature = FromHex(Signature);
 
             algorithm.Verify(Encoding.UTF8.GetBytes("tampered"), signature).Should().BeFalse();
-            new Ed25519Algorithm(FromHex("3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"))
-                .Verify(Array.Empty<byte>(), signature).Should().BeFalse();
+            new Ed25519Algorithm(FromHex(MismatchedPublicKey))
+                .Verify([], signature).Should().BeFalse();
             signature[0] ^= 1;
-            algorithm.Verify(Array.Empty<byte>(), signature).Should().BeFalse();
-            algorithm.Verify(Array.Empty<byte>(), new byte[63]).Should().BeFalse();
-            algorithm.Verify(Array.Empty<byte>(), new byte[65]).Should().BeFalse();
+            algorithm.Verify([], signature).Should().BeFalse();
+            algorithm.Verify([], new byte[63]).Should().BeFalse();
+            algorithm.Verify([], new byte[65]).Should().BeFalse();
         }
 
         [TestMethod]
@@ -48,7 +49,7 @@ namespace JWT.Tests.Algorithms
         {
             var algorithm = new Ed25519Algorithm(FromHex(PublicKey));
 
-            Action action = () => algorithm.Sign(null, Array.Empty<byte>());
+            Action action = () => algorithm.Sign(null, []);
 
             action.Should().Throw<InvalidOperationException>();
         }
@@ -82,10 +83,10 @@ namespace JWT.Tests.Algorithms
             Array.Clear(publicKey, 0, publicKey.Length);
             Array.Clear(privateKey, 0, privateKey.Length);
 
-            var signature = algorithm.Sign(null, Array.Empty<byte>());
+            var signature = algorithm.Sign(null, []);
 
             signature.Should().Equal(FromHex(Signature));
-            algorithm.Verify(Array.Empty<byte>(), signature).Should().BeTrue();
+            algorithm.Verify([], signature).Should().BeTrue();
         }
 
         [DataRow("HS256")]
