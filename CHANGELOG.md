@@ -1,7 +1,7 @@
 # JWT 13.1.0
 
 - Added support for Ed25519 (`EdDSA`) signing and verification
-- **Breaking:** `None` is now the first element of enum `JwtAlgorithmName`
+- **Breaking:** `JwtAlgorithmName` members have explicit numeric values (`None = 0` through `EdDSA = 13`); `None` is now the first element
 
 # JWT 13.0.0
 
