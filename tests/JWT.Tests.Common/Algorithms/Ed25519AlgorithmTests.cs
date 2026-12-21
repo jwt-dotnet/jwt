@@ -77,7 +77,7 @@ namespace JWT.Tests.Algorithms
         }
 
         [TestMethod]
-        public void Ctor_Should_Reject_Null_Public_Key()
+        public void Ctor_Should_Throw_When_Public_Key_Is_Null()
         {
             Action action = static () => new Ed25519Algorithm(null);
 
@@ -85,7 +85,7 @@ namespace JWT.Tests.Algorithms
         }
 
         [TestMethod]
-        public void Ctor_Should_Reject_Null_Private_Key()
+        public void Ctor_Should_Throw_When_Private_Key_Is_Null()
         {
             Action action = static () => new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), null);
 
@@ -95,7 +95,7 @@ namespace JWT.Tests.Algorithms
         [DataRow(31)]
         [DataRow(33)]
         [TestMethod]
-        public void Ctor_Should_Reject_Public_Key_With_Invalid_Length(int keyLength)
+        public void Ctor_Should_Throw_When_Public_Key_Has_Invalid_Length(int keyLength)
         {
             Action action = () => new Ed25519Algorithm(new byte[keyLength]);
 
@@ -105,7 +105,7 @@ namespace JWT.Tests.Algorithms
         [DataRow(31)]
         [DataRow(33)]
         [TestMethod]
-        public void Ctor_Should_Reject_Private_Key_With_Invalid_Length(int keyLength)
+        public void Ctor_Should_Throw_When_Private_Key_Has_Invalid_Length(int keyLength)
         {
             Action action = () => new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), new byte[keyLength]);
 
@@ -113,7 +113,7 @@ namespace JWT.Tests.Algorithms
         }
 
         [TestMethod]
-        public void Ctor_Should_Reject_Mismatched_Keys()
+        public void Ctor_Should_Throw_When_Keys_Do_Not_Match()
         {
             Action action = static () => new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), new byte[32]);
 
@@ -157,7 +157,7 @@ namespace JWT.Tests.Algorithms
         [DataRow("eddsa")]
         [DataRow("13")]
         [TestMethod]
-        public void Factory_Should_Reject_Other_Algorithms(string algorithm)
+        public void Factory_Should_Throw_When_Algorithm_Is_Not_EdDSA(string algorithm)
         {
             var factory = new EdDSAAlgorithmFactory(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1));
             var context = new JwtDecoderContext
