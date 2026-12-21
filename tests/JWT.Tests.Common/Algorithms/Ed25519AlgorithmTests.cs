@@ -15,29 +15,109 @@ namespace JWT.Tests.Algorithms
     public class Ed25519AlgorithmTests
     {
         [TestMethod]
-        public void Sign_And_Verify_Should_Match_Rfc8032_Vector()
+        public void Sign_Should_Match_Rfc8032_Vector()
         {
             var algorithm = new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), FromHex(TestData.Rfc8032Ed25519PrivateKeyVector1));
             var signature = algorithm.Sign(null, []);
 
             signature.Should().Equal(FromHex(TestData.Rfc8032Ed25519SignatureVector1));
-            new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1)).Verify([], signature).Should().BeTrue();
+        }
+
+        [TestMethod]
+        public void Verify_Should_Accept_Rfc8032_Vector()
+        {
+            var algorithm = new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1));
+
+            algorithm.Verify([], FromHex(TestData.Rfc8032Ed25519SignatureVector1)).Should().BeTrue();
+        }
+
+        [TestMethod]
+        public void Name_Should_Be_EdDSA()
+        {
+            var algorithm = new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1));
+
             algorithm.Name.Should().Be("EdDSA");
         }
 
         [TestMethod]
-        public void Verify_Should_Reject_Tampered_Data_And_Signature()
+        public void Verify_Should_Reject_Tampered_Data()
         {
             var algorithm = new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1));
-            var signature = FromHex(TestData.Rfc8032Ed25519SignatureVector1);
 
-            algorithm.Verify(Encoding.UTF8.GetBytes("tampered"), signature).Should().BeFalse();
-            new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector2))
-                .Verify([], signature).Should().BeFalse();
+            algorithm.Verify(Encoding.UTF8.GetBytes("tampered"), FromHex(TestData.Rfc8032Ed25519SignatureVector1)).Should().BeFalse();
+        }
+
+        [TestMethod]
+        public void Verify_Should_Reject_Signature_From_Mismatched_Public_Key()
+        {
+            var algorithm = new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector2));
+
+            algorithm.Verify([], FromHex(TestData.Rfc8032Ed25519SignatureVector1)).Should().BeFalse();
+        }
+
+        [TestMethod]
+        public void Verify_Should_Reject_Tampered_Signature()
+        {
+            var signature = FromHex(TestData.Rfc8032Ed25519SignatureVector1);
             signature[0] ^= 1;
+
+            var algorithm = new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1));
+
             algorithm.Verify([], signature).Should().BeFalse();
-            algorithm.Verify([], new byte[63]).Should().BeFalse();
-            algorithm.Verify([], new byte[65]).Should().BeFalse();
+        }
+
+        [DataRow(63)]
+        [DataRow(65)]
+        [TestMethod]
+        public void Verify_Should_Reject_Signature_With_Invalid_Length(int signatureLength)
+        {
+            var algorithm = new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1));
+
+            algorithm.Verify([], new byte[signatureLength]).Should().BeFalse();
+        }
+
+        [TestMethod]
+        public void Ctor_Should_Reject_Null_Public_Key()
+        {
+            Action action = static () => new Ed25519Algorithm(null);
+
+            action.Should().Throw<ArgumentNullException>();
+        }
+
+        [TestMethod]
+        public void Ctor_Should_Reject_Null_Private_Key()
+        {
+            Action action = static () => new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), null);
+
+            action.Should().Throw<ArgumentNullException>();
+        }
+
+        [DataRow(31)]
+        [DataRow(33)]
+        [TestMethod]
+        public void Ctor_Should_Reject_Public_Key_With_Invalid_Length(int keyLength)
+        {
+            Action action = () => new Ed25519Algorithm(new byte[keyLength]);
+
+            action.Should().Throw<ArgumentException>();
+        }
+
+        [DataRow(31)]
+        [DataRow(33)]
+        [TestMethod]
+        public void Ctor_Should_Reject_Private_Key_With_Invalid_Length(int keyLength)
+        {
+            Action action = () => new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), new byte[keyLength]);
+
+            action.Should().Throw<ArgumentException>();
+        }
+
+        [TestMethod]
+        public void Ctor_Should_Reject_Mismatched_Keys()
+        {
+            Action action = static () => new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), new byte[32]);
+
+            action.Should().Throw<ArgumentException>();
         }
 
         [TestMethod]
@@ -51,38 +131,26 @@ namespace JWT.Tests.Algorithms
         }
 
         [TestMethod]
-        public void Ctor_Should_Reject_Null_And_Invalid_Keys()
-        {
-            Action nullPublicKey = static () => new Ed25519Algorithm(null);
-            Action nullPrivateKey = static () => new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), null);
-            Action shortPublicKey = static () => new Ed25519Algorithm(new byte[31]);
-            Action longPublicKey = static () => new Ed25519Algorithm(new byte[33]);
-            Action shortPrivateKey = static () => new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), new byte[31]);
-            Action longPrivateKey = static () => new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), new byte[33]);
-            Action mismatchedKeys = static () => new Ed25519Algorithm(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), new byte[32]);
-
-            nullPublicKey.Should().Throw<ArgumentNullException>();
-            nullPrivateKey.Should().Throw<ArgumentNullException>();
-            shortPublicKey.Should().Throw<ArgumentException>();
-            longPublicKey.Should().Throw<ArgumentException>();
-            shortPrivateKey.Should().Throw<ArgumentException>();
-            longPrivateKey.Should().Throw<ArgumentException>();
-            mismatchedKeys.Should().Throw<ArgumentException>();
-        }
-
-        [TestMethod]
-        public void Algorithm_Should_Copy_Input_Keys()
+        public void Algorithm_Should_Copy_Private_Key()
         {
             var publicKey = FromHex(TestData.Rfc8032Ed25519PublicKeyVector1);
             var privateKey = FromHex(TestData.Rfc8032Ed25519PrivateKeyVector1);
             var algorithm = new Ed25519Algorithm(publicKey, privateKey);
-            Array.Clear(publicKey, 0, publicKey.Length);
             Array.Clear(privateKey, 0, privateKey.Length);
 
             var signature = algorithm.Sign(null, []);
 
             signature.Should().Equal(FromHex(TestData.Rfc8032Ed25519SignatureVector1));
-            algorithm.Verify([], signature).Should().BeTrue();
+        }
+
+        [TestMethod]
+        public void Algorithm_Should_Copy_Public_Key()
+        {
+            var publicKey = FromHex(TestData.Rfc8032Ed25519PublicKeyVector1);
+            var algorithm = new Ed25519Algorithm(publicKey);
+            Array.Clear(publicKey, 0, publicKey.Length);
+
+            algorithm.Verify([], FromHex(TestData.Rfc8032Ed25519SignatureVector1)).Should().BeTrue();
         }
 
         [DataRow("HS256")]
@@ -106,7 +174,7 @@ namespace JWT.Tests.Algorithms
         }
 
         [TestMethod]
-        public void Jwt_Should_Roundtrip_And_Reject_Tampering()
+        public void Jwt_Should_Roundtrip()
         {
             var token = JwtBuilder.Create()
                                   .WithAlgorithmFactory(new EdDSAAlgorithmFactory(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), FromHex(TestData.Rfc8032Ed25519PrivateKeyVector1)))
@@ -118,6 +186,18 @@ namespace JWT.Tests.Algorithms
 
             decoder.Decode(token).Should().Contain("alice");
             decoder.DecodeHeader<JwtHeader>(token).Algorithm.Should().Be("EdDSA");
+        }
+
+        [TestMethod]
+        public void Jwt_Should_Reject_Tampering()
+        {
+            var token = JwtBuilder.Create()
+                                  .WithAlgorithmFactory(new EdDSAAlgorithmFactory(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1), FromHex(TestData.Rfc8032Ed25519PrivateKeyVector1)))
+                                  .AddClaim("sub", "alice")
+                                  .Encode();
+            var decoder = JwtBuilder.Create()
+                                    .WithAlgorithmFactory(new EdDSAAlgorithmFactory(FromHex(TestData.Rfc8032Ed25519PublicKeyVector1)))
+                                    .MustVerifySignature();
 
             var parts = token.Split('.');
             parts[1] = new JwtBase64UrlEncoder().Encode(Encoding.UTF8.GetBytes("{\"sub\":\"mallory\"}"));
